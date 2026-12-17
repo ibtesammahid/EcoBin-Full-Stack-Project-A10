@@ -5,7 +5,7 @@ const email = ADMIN_EMAIL?.trim().toLowerCase();
 let runtime;
 try {
   if (!name || !email || !phone || !password) throw new Error();
-  runtime = await openAuth(email);
+  runtime = await openAuth(email, "ADMIN", false);
   const users = runtime.db.collection("user");
   const existing = await users.findOne({ email });
   if (!existing) {

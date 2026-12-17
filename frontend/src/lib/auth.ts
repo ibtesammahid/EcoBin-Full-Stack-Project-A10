@@ -5,7 +5,7 @@ import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, validName, validPhone } from "./account-rules.ts";
 
-export async function openAuth(bootstrapEmail?: string) {
+export async function openAuth(bootstrapEmail?: string, bootstrapRole: "ADMIN" | "OPERATOR" = "ADMIN", autoSignIn = true) {
   const env = process.env;
   const dev = env.MONGODB_DB_DEV ?? "ecobin_dev";
   const prod = env.MONGODB_DB_PROD ?? "ecobin_prod";
@@ -22,7 +22,7 @@ export async function openAuth(bootstrapEmail?: string) {
       baseURL: env.BETTER_AUTH_URL,
       secret: env.BETTER_AUTH_SECRET,
       database: mongodbAdapter(db, { client }),
-      emailAndPassword: { enabled: true, minPasswordLength: MIN_PASSWORD_LENGTH, maxPasswordLength: MAX_PASSWORD_LENGTH },
+      emailAndPassword: { enabled: true, autoSignIn, minPasswordLength: MIN_PASSWORD_LENGTH, maxPasswordLength: MAX_PASSWORD_LENGTH },
       account: { accountLinking: { enabled: false } },
       socialProviders: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? {
         google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
@@ -51,7 +51,7 @@ export async function openAuth(bootstrapEmail?: string) {
       }) },
       databaseHooks: {
         user: { create: { before: async user => ({
-          data: { ...user, role: bootstrapEmail === user.email ? "ADMIN" : "CUSTOMER", isActive: true },
+          data: { ...user, role: bootstrapEmail === user.email ? bootstrapRole : "CUSTOMER", isActive: true },
         }) } },
         session: { create: { before: async (session, ctx) => {
           const user = await ctx?.context.internalAdapter.findUserById(session.userId);

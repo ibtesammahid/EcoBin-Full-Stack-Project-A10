@@ -5,6 +5,8 @@
   "scripts": {
     "bootstrap:admin": "node --env-file-if-exists=.env.local scripts/bootstrap-admin.mjs",
     "test:auth": "node --test test/auth.test.mjs",
+    "test:navigation": "node --test test/navigation.test.mjs",
+    "test:operators": "node --test test/operator-provisioning.test.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

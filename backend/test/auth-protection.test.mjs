@@ -5,7 +5,7 @@ import express from "express";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { ObjectId } from "mongodb";
 import { findAccessibleCollectionRequest } from "../src/auth/access.ts";
-import { createJwtVerifier, createAuthenticate, requireRole } from "../src/auth/jwt.ts";
+import { createJwtVerifier, createAuthenticate, requireRole, userIdFilter } from "../src/auth/jwt.ts";
 import { createCorsMiddleware } from "../src/http/cors.ts";
 import { handleError } from "../src/http/errors.ts";
 import { businessId } from "../src/http/validation.ts";
@@ -91,6 +91,16 @@ before(async () => {
 
 after(async () => {
   await Promise.all([apiServer, jwksServer].map(server => new Promise(resolve => server.close(resolve))));
+});
+
+test("user lookup filters support Better Auth Mongo ObjectId and string IDs", () => {
+  const id = "0123456789abcdef01234567";
+  const filter = userIdFilter(id);
+  assert.equal(filter.$or.length, 2);
+  assert.equal(filter.$or[0]._id, id);
+  assert.ok(filter.$or[1]._id instanceof ObjectId);
+  assert.equal(filter.$or[1]._id.toHexString(), id);
+  assert.deepEqual(userIdFilter("legacy-user-id"), { $or: [{ _id: "legacy-user-id" }] });
 });
 
 test("requires signed, unexpired Bearer JWTs and checks the current database role", async () => {

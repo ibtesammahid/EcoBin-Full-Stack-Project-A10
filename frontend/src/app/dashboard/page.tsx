@@ -1,3 +1,5 @@
+import { DashboardSection } from "@/components/dashboard/dashboard-section";
+
 export default function CustomerDashboardPage() {
-  return <main className="mx-auto w-full max-w-6xl px-gutter py-10"><h1 className="text-3xl font-semibold text-heading">Customer dashboard</h1></main>;
+  return <DashboardSection title="Customer dashboard" description="Your collection activity and account overview." emptyMessage="Your requests and payments will appear here when available." />;
 }

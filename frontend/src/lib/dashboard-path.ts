@@ -8,3 +8,12 @@ export function dashboardPath(role: unknown) {
     default: return "/login";
   }
 }
+
+export function profilePath(role: unknown) {
+  switch (role) {
+    case "CUSTOMER": return "/dashboard/profile";
+    case "OPERATOR": return "/operator/profile";
+    case "ADMIN": return "/admin/profile";
+    default: return "/login";
+  }
+}

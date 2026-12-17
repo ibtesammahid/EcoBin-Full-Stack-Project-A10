@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import type { RequestHandler } from "express";
+import { ObjectId, type Filter } from "mongodb";
 import { connectDatabase } from "../db.js";
 import { roles, type Role } from "../domain.js";
 
@@ -9,7 +10,7 @@ export interface AuthenticatedUser {
 }
 
 interface UserRecord {
-  _id: string;
+  _id: string | ObjectId;
   role?: unknown;
   isActive?: unknown;
 }
@@ -71,9 +72,15 @@ async function verifyBetterAuthToken(token: string): Promise<JWTPayload | null> 
   return verifier(token);
 }
 
+export function userIdFilter(id: string): Filter<UserRecord> {
+  const matches: Filter<UserRecord>[] = [{ _id: id }];
+  if (/^[a-f\d]{24}$/i.test(id)) matches.push({ _id: new ObjectId(id) });
+  return { $or: matches };
+}
+
 async function findCurrentUser(id: string): Promise<UserRecord | null> {
   const { db } = await connectDatabase();
-  return db.collection<UserRecord>("user").findOne({ _id: id }, { projection: { role: 1, isActive: 1 } });
+  return db.collection<UserRecord>("user").findOne(userIdFilter(id), { projection: { role: 1, isActive: 1 } });
 }
 
 function unauthorized(response: Parameters<RequestHandler>[1], message = "Authentication is required.") {

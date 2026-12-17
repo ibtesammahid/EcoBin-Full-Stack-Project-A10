@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { requireDashboardRole } from "@/lib/dashboard-access";
 import type { DashboardRole } from "@/lib/dashboard-path";
 
@@ -9,6 +10,6 @@ export function DashboardGuard({ role, children }: { role: DashboardRole; childr
 }
 
 async function AuthorizedDashboard({ role, children }: { role: DashboardRole; children: ReactNode }) {
-  await requireDashboardRole(role);
-  return children;
+  const user = await requireDashboardRole(role);
+  return <DashboardShell role={role} name={user.name} email={user.email}>{children}</DashboardShell>;
 }
