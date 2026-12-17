@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "bootstrap:admin": "node --env-file-if-exists=.env.local scripts/bootstrap-admin.mjs",
+    "test:auth": "node --test test/auth.test.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -11,10 +13,13 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@better-auth/mongo-adapter": "^1.7.30",
+    "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.93.0",
+    "mongodb": "^7.10.1",
     "motion": "^15.0.3",
     "next": "16.5.2",
     "react": "19.3.1",
