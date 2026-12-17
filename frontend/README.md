@@ -6,7 +6,9 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 Copy `.env.example` to `.env.local` inside `frontend/`. Use the same Atlas replica set and development/production database names as the backend. Set `BETTER_AUTH_URL` to the frontend origin and generate a persistent random `BETTER_AUTH_SECRET` (for example, `openssl rand -base64 32`). Set `JWT_AUDIENCE` to the intended Express API audience.
 
-Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for a Google web OAuth client. Register `http://localhost:3000/api/auth/callback/google` for development and `https://<frontend-host>/api/auth/callback/google` for production. Email/password registration is available at `/register`. Google users complete their phone number after returning to `/login`.
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for a Google web OAuth client. Register `http://localhost:3000/api/auth/callback/google` for development and `https://<frontend-host>/api/auth/callback/google` for production. For previews, use the exact preview host in `BETTER_AUTH_URL` and register its `/api/auth/callback/google` URI with Google; add approved preview origins to backend `CLIENT_URLS` (comma-separated, no wildcard). Email/password registration is available at `/register`. Google users complete their phone number after returning to `/login`.
+
+The Express backend verifies Better Auth JWTs against `${BETTER_AUTH_URL}/api/auth/jwks`; configure the same `BETTER_AUTH_URL` and `JWT_AUDIENCE` in `backend/.env`. The frontend obtains a fresh short-lived JWT for each `apiFetch` call and sends it only as a Bearer token; API 401s are not retried automatically.
 
 From `frontend/` on Node 24+, supply `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE` and `ADMIN_PASSWORD` privately and run `npm run bootstrap:admin`. Use the intended environment's `NODE_ENV` and database settings. Repeat runs preserve the existing active administrator and its password. Setup refuses to promote an existing customer. Remove the bootstrap credentials after use.
 

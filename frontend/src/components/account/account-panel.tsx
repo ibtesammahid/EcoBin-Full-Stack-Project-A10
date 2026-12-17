@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ import { ErrorMessage } from "@/components/shared/feedback";
 import { LoadingButton } from "@/components/shared/loading-button";
 import { Logo } from "@/components/shared/logo";
 import { authClient } from "@/lib/auth-client";
+import { dashboardPath } from "@/lib/dashboard-path";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, validName, validPhone } from "@/lib/account-rules";
 
 interface Fields {
@@ -49,6 +51,12 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
   });
   const user = data?.user;
   const needsPhone = !!user && !user.phone;
+  const router = useRouter();
+  useEffect(() => {
+    if (isPending || !user || user.isActive !== true || !user.phone) return;
+    const destination = dashboardPath(user.role);
+    if (destination !== "/login") router.replace(destination);
+  }, [isPending, router, user]);
   const phone = () => <Field label="Phone number" autoComplete="tel" type="tel" error={errors.phone?.message}
     registration={register("phone", { validate: value => validPhone(value) || "Enter a phone number with 7 to 15 digits." })} />;
   const submit = handleSubmit(async fields => {
