@@ -1,0 +1,68 @@
+import { MongoClient, type Db } from "mongodb";
+import type { Area, Category, CollectionRequest, Notification, Payment, RecyclingCenter } from "./domain.js";
+
+export function databaseName(env: NodeJS.ProcessEnv) {
+  const dev = env.MONGODB_DB_DEV ?? "ecobin_dev";
+  const prod = env.MONGODB_DB_PROD ?? "ecobin_prod";
+  if (!dev.trim() || !prod.trim() || dev.toLowerCase() === prod.toLowerCase()) {
+    throw new Error("Configure distinct development and production database names.");
+  }
+  return env.NODE_ENV === "production" ? prod : dev;
+}
+
+export function businessCollections(db: Db) {
+  return {
+    categories: db.collection<Category>("categories"),
+    areas: db.collection<Area>("areas"),
+    recyclingCenters: db.collection<RecyclingCenter>("recyclingCenters"),
+    collectionRequests: db.collection<CollectionRequest>("collectionRequests"),
+    payments: db.collection<Payment>("payments"),
+    notifications: db.collection<Notification>("notifications"),
+  };
+}
+
+async function openDatabase() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error("MONGODB_URI is required.");
+  const name = databaseName(process.env);
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+  try {
+    await client.connect();
+    const db = client.db(name);
+    await db.command({ ping: 1 });
+    const collections = businessCollections(db);
+    const { categories, areas, recyclingCenters, collectionRequests, payments, notifications } = collections;
+    await categories.createIndex({ isActive: 1, name: 1 });
+    await areas.createIndex({ isActive: 1, city: 1, name: 1 });
+    await recyclingCenters.createIndex({ isActive: 1, name: 1 });
+    await collectionRequests.createIndexes([
+      { key: { requestNumber: 1 }, unique: true },
+      { key: { customerId: 1, createdAt: -1 } },
+      { key: { operatorId: 1, status: 1, createdAt: -1 } },
+      { key: { status: 1, createdAt: -1 } },
+    ]);
+    await payments.createIndexes([
+      { key: { transactionId: 1 }, unique: true },
+      { key: { requestId: 1, createdAt: -1 } },
+      { key: { customerId: 1, createdAt: -1 } },
+    ]);
+    await notifications.createIndexes([
+      { key: { userId: 1, createdAt: -1 } },
+      { key: { userId: 1, isRead: 1 } },
+    ]);
+    return { client, db, collections };
+  } catch (error) {
+    await client.close();
+    throw error;
+  }
+}
+
+let connection: ReturnType<typeof openDatabase> | undefined;
+
+export function connectDatabase() {
+  connection ??= openDatabase().catch((error: unknown) => {
+    connection = undefined;
+    throw error;
+  });
+  return connection;
+}
