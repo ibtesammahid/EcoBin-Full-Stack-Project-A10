@@ -27,6 +27,6 @@ For the health smoke test, start both apps and open `http://localhost:3000`. Con
 
 ## Commits and pull requests
 
-After finishing each module, remind the user to review and commit its changes from the root repository. Suggest one concise, imperative commit message covering the whole module.
+After finishing each module, run the relevant checks and commit all module changes together from the root repository. Push the commit to GitHub and report its short hash and subject.
 
-Git history contains one short, action-oriented setup commit. Use a concise imperative subject that names the change, such as `Add waste collection form`. In the pull request, describe the affected behavior and how you verified it. Link a related issue when available and include a screenshot for visible UI changes.
+Use a concise imperative subject that names the change, such as `Add waste collection form`. In the pull request, describe the affected behavior and how you verified it. Link a related issue when available and include a screenshot for visible UI changes.
