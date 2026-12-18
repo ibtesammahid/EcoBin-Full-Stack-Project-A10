@@ -33,7 +33,7 @@ export function createNotificationWriter(collection: RequestCollections["notific
   };
 }
 
-export async function activeRoleIds(users: RequestContext["users"], role: string): Promise<UserId[]> {
-  const records = await users.find({ role, isActive: true }, { projection: { _id: 1 } }).toArray();
+export async function activeRoleIds(users: RequestContext["users"], role: string, session?: ClientSession): Promise<UserId[]> {
+  const records = await users.find({ role, isActive: true }, { projection: { _id: 1 }, ...(session && { session }) }).toArray();
   return records.map(record => String(record._id));
 }

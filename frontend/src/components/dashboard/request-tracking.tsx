@@ -1,0 +1,127 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type ComponentProps } from "react";
+import { PaymentBadge, StatusBadge } from "@/components/shared/status-badge";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { ErrorMessage } from "@/components/shared/feedback";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { apiFetch } from "@/lib/api-client";
+
+type Status = ComponentProps<typeof StatusBadge>["status"];
+interface Summary {
+  _id: string; requestNumber: string; createdAt: string; status: Status;
+  paymentStatus: ComponentProps<typeof PaymentBadge>["status"]; estimatedFee: number; finalFee?: number;
+  items: {categoryName: string}[];
+}
+interface Details extends Summary {
+  customerName: string; customerPhone: string; operatorName: string | null; operatorId?: string;
+  pickup: { address: string; areaName: string; preferredDate: string; preferredTimeSlot: string; instructions?: string };
+  schedule?: { confirmedDate: string; timeSlot: string };
+  collection?: { notes?: string; collectedAt: string }; rejectionReason?: string; cancellationReason?: string;
+  items: {categoryId: string; categoryName: string; estimatedWeight: number; actualWeight?: number; pricePerKg: number;
+    description?: string; processingStatus: string; recycling?: {recyclableWeight:number; nonRecyclableWeight:number; notes?:string; processedAt:string} }[];
+  statusHistory: {status: Status; changedAt:string; reason?:string}[];
+}
+const statuses: Status[] = ["REQUESTED","APPROVED","SCHEDULED","COLLECTED","AWAITING_PAYMENT","PAID","COMPLETED","REJECTED","CANCELLED"];
+const money = (amount?: number) => amount === undefined ? "Pending" : "$" + amount.toFixed(2);
+const date = (value: string) => new Date(value).toLocaleString();
+
+function useTracking<T>(path: string, revision = 0): { data?: T; error?: string } {
+  const key = path + "#" + revision;
+  const [result, setResult] = useState<{key:string; data?:T; error?:string}>();
+  useEffect(() => {
+    const controller = new AbortController();
+    async function read() {
+      try {
+        const res = await apiFetch(path, { signal: controller.signal, cache:"no-store" });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error?.message || "Could not load requests.");
+        if (!controller.signal.aborted) setResult({key,data:body});
+      } catch (e) {
+        if (!controller.signal.aborted) setResult({key,error:e instanceof Error ? e.message : "Could not load requests."});
+      }
+    }
+    void read();
+    return () => controller.abort();
+  }, [path,key]);
+  return result?.key === key ? result : {};
+}
+
+function Badges({record}: {record: Summary}) {
+  return <span className="inline-flex flex-wrap gap-2"><StatusBadge status={record.status}/><PaymentBadge status={record.paymentStatus}/></span>;
+}
+
+export function RequestList() {
+  const [input,setInput] = useState("");
+  const [query,setQuery] = useState("");
+  const [status,setStatus] = useState("");
+  const [sort,setSort] = useState("newest");
+  const [page,setPage] = useState(1);
+  const params = new URLSearchParams({q:query,sort,page:String(page),...(status && {status})});
+  const {data,error} = useTracking<{requests:Summary[];total:number;pageSize:number}>("/api/requests/my?" + params);
+  return <section className="space-y-5"><h1 className="text-page font-bold">My requests</h1>
+    <form className="flex flex-wrap items-end gap-3" onSubmit={e=>{e.preventDefault();setQuery(input.trim());setPage(1);}}>
+      <label>Request number<Input value={input} maxLength={100} onChange={e=>setInput(e.target.value)}/></label>
+      <Button type="submit">Search</Button>
+      <label>Status <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">All statuses</option>{statuses.map(s=><option key={s} value={s}>{s.replaceAll("_"," ").toLowerCase()}</option>)}</select></label>
+      <label>Date <select value={sort} onChange={e=>{setSort(e.target.value);setPage(1);}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
+    </form>
+    {error ? <ErrorMessage>{error}</ErrorMessage> : !data ? <p role="status">Loading requests…</p> : <>
+      {!data.requests.length && <p>No matching requests.</p>}
+      {data.requests.map(r=><article key={r._id} className="space-y-2 rounded-xl border bg-card p-4">
+        <Link className="break-all font-semibold underline" href={"/dashboard/requests/"+r._id}>{r.requestNumber}</Link>
+        <p>{date(r.createdAt)} · {r.items.map(i=>i.categoryName).join(", ")}</p>
+        <Badges record={r}/><p>Estimated {money(r.estimatedFee)} · Final {money(r.finalFee)}</p>
+      </article>)}
+      <nav aria-label="Request pages" className="flex items-center gap-3">
+        <Button disabled={page===1} onClick={()=>setPage(page-1)}>Previous</Button>
+        <span>Page {page} of {Math.max(1,Math.ceil(data.total/data.pageSize))}</span>
+        <Button disabled={page*data.pageSize>=data.total} onClick={()=>setPage(page+1)}>Next</Button>
+      </nav>
+    </>}
+  </section>;
+}
+
+export function RequestDetails({id}:{id:string}) {
+  const path = "/api/requests/my/"+encodeURIComponent(id);
+  const [revision,refresh] = useState(0);
+  const [busy,setBusy] = useState(false);
+  const [problem,setProblem] = useState("");
+  const {data:r,error} = useTracking<Details>(path,revision);
+  async function cancel() {
+    setBusy(true);setProblem("");
+    try {
+      const res = await apiFetch(path+"/cancel",{method:"PATCH",body:"{}"});
+      if (!res.ok) throw new Error((await res.json()).error?.message || "Cancellation failed.");
+    } catch(e) { setProblem(e instanceof Error ? e.message : "Cancellation failed."); }
+    finally {refresh(n=>n+1);setBusy(false);}
+  }
+  return <section className="max-w-3xl space-y-5">
+    <Link className="underline" href="/dashboard/requests">My requests</Link>
+    {problem && <ErrorMessage>{problem}</ErrorMessage>}
+    {error ? <ErrorMessage>{error}</ErrorMessage> : !r ? <p role="status">Loading request…</p> : <>
+      <h1 className="break-all text-section font-bold">{r.requestNumber}</h1><Badges record={r}/>
+      <h2 className="text-xl font-semibold">Pickup details</h2>
+      <p>{r.customerName} · {r.customerPhone}</p><p>{r.pickup.address} · {r.pickup.areaName}</p>
+      <p>Preferred: {r.pickup.preferredDate} · {r.pickup.preferredTimeSlot}</p>
+      <p>Confirmed: {r.schedule ? r.schedule.confirmedDate+" · "+r.schedule.timeSlot : "Pending"}</p>
+      <p>Operator: {r.operatorName || r.operatorId || "Unassigned"}</p>
+      {r.pickup.instructions && <p>Instructions: {r.pickup.instructions}</p>}
+      {r.collection && <p>Collected {date(r.collection.collectedAt)} · {r.collection.notes}</p>}
+      <h2 className="text-xl font-semibold">Materials and fees</h2>
+      {r.items.map(i=><article key={i.categoryId} className="rounded-xl border bg-card p-4">
+        <h3 className="font-semibold">{i.categoryName}</h3><p>{money(i.pricePerKg)}/kg · Estimated {i.estimatedWeight} kg · Actual {i.actualWeight === undefined ? "pending" : i.actualWeight+" kg"}</p>
+        {i.description && <p>{i.description}</p>}
+        <p>Recycling: {i.recycling ? i.recycling.recyclableWeight+" kg recyclable, "+i.recycling.nonRecyclableWeight+" kg non-recyclable" : i.processingStatus.toLowerCase()}</p>
+        {i.recycling && <p>{date(i.recycling.processedAt)} · {i.recycling.notes}</p>}
+      </article>)}
+      <p>Estimated fee: {money(r.estimatedFee)} · Final fee: {money(r.finalFee)}</p>
+      {r.rejectionReason && <p>Rejection reason: {r.rejectionReason}</p>}
+      {r.cancellationReason && <p>Cancellation reason: {r.cancellationReason}</p>}
+      <h2 className="text-xl font-semibold">Status timeline</h2><ol className="space-y-2">{r.statusHistory.map((h,index)=><li key={index}><StatusBadge status={h.status}/> {date(h.changedAt)} {h.reason}</li>)}</ol>
+      {busy ? <p role="status">Cancelling…</p> : ["REQUESTED","APPROVED","SCHEDULED"].includes(r.status) && <ConfirmDialog triggerLabel="Cancel request" title="Cancel this pickup?" description={"This will cancel pickup "+r.requestNumber+" and notify the collection team."} confirmLabel="Confirm cancellation" onConfirm={cancel}/>}
+    </>}
+  </section>;
+}

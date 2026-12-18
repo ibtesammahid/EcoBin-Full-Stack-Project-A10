@@ -1,4 +1,4 @@
-import { ObjectId, type Filter, type UpdateFilter } from "mongodb";
+import { ObjectId, type ClientSession, type Filter, type UpdateFilter } from "mongodb";
 import type {
   CollectionRequest,
   RequestCollection,
@@ -289,6 +289,7 @@ export async function transitionCollectionRequest(
   action: RequestAction,
   actor: RequestActor,
   rawInput: unknown,
+  session?: ClientSession,
 ): Promise<CollectionRequest> {
   const rule = requestTransitionRules[action];
   if (!rule.roles.includes(actor.role)) {
@@ -297,7 +298,8 @@ export async function transitionCollectionRequest(
 
   const scope = scopeFilter(action, actor);
   const { collections, users } = await contextProvider();
-  const current = await collections.collectionRequests.findOne({ _id: id, ...scope });
+  const options = session ? { session } : {};
+  const current = await collections.collectionRequests.findOne({ _id: id, ...scope }, options);
   if (!current) throw new HttpError(404, "NOT_FOUND", "Collection request not found.");
 
   const input = validateTransitionInput(action, rawInput, current);
@@ -322,17 +324,17 @@ export async function transitionCollectionRequest(
   const updated = await collections.collectionRequests.findOneAndUpdate(
     { _id: id, status: { $in: [...rule.from] }, ...scope },
     update,
-    { returnDocument: "after" },
+    { returnDocument: "after", ...options },
   );
   if (!updated) throw new HttpError(409, "INVALID_STATE", "Another change updated this request first. Refresh and retry.");
 
-  const adminIds = action === "CANCEL" || action === "COMPLETE" ? await activeRoleIds(users, "ADMIN") : [];
+  const adminIds = action === "CANCEL" || action === "COMPLETE" ? await activeRoleIds(users, "ADMIN", session) : [];
   const copy = notificationCopy[action];
   await createNotificationWriter(collections.notifications)({
     userIds: notificationRecipients(action, updated, actor, adminIds),
     requestId: id,
     title: copy.title,
     message: copy.message(updated),
-  });
+  }, session);
   return updated;
 }
