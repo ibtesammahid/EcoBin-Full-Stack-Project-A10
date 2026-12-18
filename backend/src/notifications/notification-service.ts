@@ -1,4 +1,4 @@
-import type { ObjectId } from "mongodb";
+import type { ClientSession, ObjectId } from "mongodb";
 import type { Notification, UserId } from "../domain.js";
 import type { RequestCollections, RequestContext } from "../requests/context.js";
 
@@ -16,7 +16,7 @@ function cleanText(value: string, field: string, max: number) {
 }
 
 export function createNotificationWriter(collection: RequestCollections["notifications"]) {
-  return async function notify(input: NotificationInput): Promise<void> {
+  return async function notify(input: NotificationInput, session?: ClientSession): Promise<void> {
     const recipients = [...new Set(input.userIds.map(id => id.trim()).filter(Boolean))];
     if (!recipients.length) return;
     const now = new Date();
@@ -29,7 +29,7 @@ export function createNotificationWriter(collection: RequestCollections["notific
       createdAt: now,
       updatedAt: now,
     })) satisfies Omit<Notification, "_id">[];
-    await collection.insertMany(documents);
+    await collection.insertMany(documents, session ? { session } : {});
   };
 }
 

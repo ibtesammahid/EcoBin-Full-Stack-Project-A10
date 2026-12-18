@@ -10,6 +10,7 @@ import { handleError } from "./http/errors.js";
 import { uploadRouter } from "./routes/uploads.js";
 import { profileRouter } from "./routes/profile.js";
 import { notificationRouter } from "./routes/notifications.js";
+import { pickupRouter } from "./routes/pickup.js";
 
 export const app = express();
 
@@ -30,6 +31,7 @@ app.use("/api/recycling-centers", recyclingCenterRouter);
 app.use("/api/admin/recycling-centers", adminRecyclingCenterRouter);
 app.use("/api/collection-requests", collectionRequestRouter);
 app.use("/api/notifications", notificationRouter);
+app.use("/api/requests", pickupRouter);
 
 app.use((_request, response) => {
   response.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found." } });
