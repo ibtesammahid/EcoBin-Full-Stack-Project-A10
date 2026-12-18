@@ -1,7 +1,7 @@
 import { getAuth } from "../../../../lib/auth.ts";
 import { OperatorProvisioningError, provisionOperatorForAdmin } from "../../../../lib/operator-provisioning.ts";
 
-const allowedFields = new Set(["name", "email", "phone", "password", "confirmPassword"]);
+const allowedFields = new Set(["name", "email", "phone", "password", "confirmPassword", "image"]);
 
 export async function POST(request: Request) {
   const baseURL = process.env.BETTER_AUTH_URL;
@@ -34,12 +34,13 @@ export async function POST(request: Request) {
   }
   if (!body || typeof body !== "object" || Array.isArray(body) ||
       Object.keys(body).some(key => !allowedFields.has(key))) {
-    return Response.json({ error: { code: "INVALID_INPUT", message: "Supply only name, email, phone and password fields." } }, { status: 400 });
+    return Response.json({ error: { code: "INVALID_INPUT", message: "Supply only name, email, phone, password and optional image fields." } }, { status: 400 });
   }
 
   const fields = body as Record<string, unknown>;
-  if (["name", "email", "phone", "password", "confirmPassword"].some(key => typeof fields[key] !== "string")) {
-    return Response.json({ error: { code: "INVALID_INPUT", message: "Complete all operator fields." } }, { status: 400 });
+  if (["name", "email", "phone", "password", "confirmPassword"].some(key => typeof fields[key] !== "string") ||
+      ("image" in fields && fields.image !== null && typeof fields.image !== "string")) {
+    return Response.json({ error: { code: "INVALID_INPUT", message: "Complete the required operator fields." } }, { status: 400 });
   }
 
   try {
@@ -49,8 +50,9 @@ export async function POST(request: Request) {
       phone: fields.phone as string,
       password: fields.password as string,
       confirmPassword: fields.confirmPassword as string,
+      image: fields.image as string | null | undefined,
     });
-    return Response.json({ user: operator }, { status: 201 });
+    return Response.json({ operator, user: operator }, { status: 201 });
   } catch (error) {
     if (error instanceof OperatorProvisioningError) {
       return Response.json({ error: { code: error.code, message: error.message } }, { status: error.status });

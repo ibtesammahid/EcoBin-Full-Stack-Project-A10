@@ -88,3 +88,74 @@ test("account creation, roles, and session lifecycle", { skip: !mongoUri && "Set
     await runtime.client.close();
   }
 });
+
+test("operator creation, login, duplicate email and inactive access", { skip: !mongoUri && "Set AUTH_TEST_MONGODB_URI to a disposable MongoDB replica set." }, async () => {
+  const suffix = randomBytes(8).toString("hex");
+  const dbName = `ecobin_operator_test_${suffix}`;
+  process.env.MONGODB_URI = mongoUri;
+  process.env.MONGODB_DB_DEV = dbName;
+  process.env.MONGODB_DB_PROD = `${dbName}_prod`;
+  process.env.BETTER_AUTH_URL = baseURL;
+  process.env.BETTER_AUTH_SECRET = randomBytes(32).toString("base64url");
+  process.env.JWT_AUDIENCE = "ecobin-auth-test";
+  delete process.env.GOOGLE_CLIENT_ID;
+  delete process.env.GOOGLE_CLIENT_SECRET;
+
+  const { openAuth } = await import("../src/lib/auth.ts");
+  const { OperatorProvisioningError, provisionOperatorForAdmin } = await import("../src/lib/operator-provisioning.ts");
+  const password = "A-strong-password-123";
+  const adminEmail = `admin-${suffix}@example.test`;
+  const adminRuntime = await openAuth(adminEmail, "ADMIN", false);
+  let operatorRuntime;
+
+  function request(runtime, path, { method = "GET", body, cookie } = {}) {
+    const headers = { origin: baseURL };
+    if (body !== undefined) headers["content-type"] = "application/json";
+    if (cookie) headers.cookie = cookie;
+    return runtime.auth.handler(new Request(`${baseURL}/api/auth${path}`, {
+      method,
+      headers,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }));
+  }
+  function cookieFrom(response) {
+    return response.headers.getSetCookie().map(value => value.split(";", 1)[0]).join("; ");
+  }
+
+  try {
+    const adminSignUp = await request(adminRuntime, "/sign-up/email", {
+      method: "POST", body: { name: "Test Admin", email: adminEmail, phone: "+15551234567", password, confirmPassword: password },
+    });
+    assert.equal(adminSignUp.status, 200);
+    assert.equal((await adminSignUp.json()).user.role, "ADMIN");
+
+    const adminSignIn = await request(adminRuntime, "/sign-in/email", { method: "POST", body: { email: adminEmail, password } });
+    assert.equal(adminSignIn.status, 200);
+    const session = await adminRuntime.auth.api.getSession({ headers: { cookie: cookieFrom(adminSignIn) } });
+    assert.equal(session?.user.role, "ADMIN");
+
+    const operatorEmail = `operator-${suffix}@example.test`;
+    const operator = await provisionOperatorForAdmin(session.user, {
+      name: "Test Operator", email: operatorEmail, phone: "+15557654321", password, confirmPassword: password,
+    });
+    assert.equal(operator.role, "OPERATOR");
+
+    await assert.rejects(provisionOperatorForAdmin(session.user, {
+      name: "Duplicate Operator", email: operatorEmail.toUpperCase(), phone: "+15557654321", password, confirmPassword: password,
+    }), error => error instanceof OperatorProvisioningError && error.status === 409 && error.code === "EMAIL_EXISTS");
+
+    operatorRuntime = await openAuth();
+    const operatorLogin = await request(operatorRuntime, "/sign-in/email", { method: "POST", body: { email: operatorEmail, password } });
+    assert.equal(operatorLogin.status, 200);
+    assert.equal((await operatorLogin.json()).user.role, "OPERATOR");
+
+    await operatorRuntime.db.collection("user").updateOne({ email: operatorEmail }, { $set: { isActive: false } });
+    const inactiveLogin = await request(operatorRuntime, "/sign-in/email", { method: "POST", body: { email: operatorEmail, password } });
+    assert.notEqual(inactiveLogin.status, 200, "deactivated operators must not establish sessions");
+  } finally {
+    if (operatorRuntime) await operatorRuntime.db.dropDatabase();
+    else await adminRuntime.db.dropDatabase();
+    await adminRuntime.client.close();
+    if (operatorRuntime) await operatorRuntime.client.close();
+  }
+});

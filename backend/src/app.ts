@@ -3,6 +3,7 @@ import express from "express";
 import { collectionRequestRouter } from "./routes/collection-requests.js";
 import { adminCategoryRouter, categoryRouter } from "./routes/categories.js";
 import { adminAreaRouter, areaRouter } from "./routes/areas.js";
+import { adminOperatorRouter } from "./routes/operators.js";
 import { createCorsMiddleware } from "./http/cors.js";
 import { handleError } from "./http/errors.js";
 import { uploadRouter } from "./routes/uploads.js";
@@ -22,6 +23,7 @@ app.use("/api/categories", categoryRouter);
 app.use("/api/admin/categories", adminCategoryRouter);
 app.use("/api/areas", areaRouter);
 app.use("/api/admin/areas", adminAreaRouter);
+app.use("/api/admin/operators", adminOperatorRouter);
 app.use("/api/collection-requests", collectionRequestRouter);
 
 app.use((_request, response) => {

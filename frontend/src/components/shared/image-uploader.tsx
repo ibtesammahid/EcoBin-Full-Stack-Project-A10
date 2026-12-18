@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ErrorMessage } from "./feedback";
 
-const labels = { avatar: "Avatar", category: "Category image", waste: "Waste image", proof: "Collection proof" };
+const labels = { avatar: "Avatar", category: "Category image", operatorAvatar: "Operator avatar", waste: "Waste image", proof: "Collection proof" };
 const formats = ["image/jpeg", "image/png", "image/webp"];
 
 interface ImageUploaderProps {
@@ -44,7 +44,7 @@ export function ImageUploader({ purpose, value, onChange, disabled }: ImageUploa
     setPreview(URL.createObjectURL(selected));
     setBusy(true);
     try {
-      const endpoint = purpose === "category" ? "/api/uploads/imgbb" : "/api/uploads/image";
+      const endpoint = purpose === "category" || purpose === "operatorAvatar" ? "/api/uploads/imgbb" : "/api/uploads/image";
       const response = await apiFetch(endpoint, {
         method: "POST", headers: { "Content-Type": selected.type }, body: selected, signal: controller.signal,
       });
