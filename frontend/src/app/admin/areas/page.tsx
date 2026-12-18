@@ -1,5 +1,5 @@
-import { DashboardSection } from "@/components/dashboard/dashboard-section";
+import { AreaManagement } from "@/components/admin/area-management";
 
 export default function AdminAreasPage() {
-  return <DashboardSection title="Areas" description="Manage the service areas available for collection." emptyMessage="No service areas are available yet." />;
+  return <AreaManagement />;
 }
