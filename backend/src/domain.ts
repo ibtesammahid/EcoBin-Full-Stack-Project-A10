@@ -43,10 +43,25 @@ export interface RecyclingCenter extends Timestamps {
   isActive: boolean;
 }
 
-export interface RequestItem {
+export interface CustomerSnapshot {
+  customerId: UserId;
+  customerName: string;
+  customerPhone: string;
+}
+
+export interface AreaSnapshot {
+  areaId: ObjectId;
+  areaName: string;
+  areaCity?: string;
+}
+
+export interface CategorySnapshot {
   categoryId: ObjectId;
   categoryName: string;
   pricePerKg: number;
+}
+
+export interface RequestItem extends CategorySnapshot {
   estimatedWeight: number;
   actualWeight?: number;
   description?: string;
@@ -61,29 +76,53 @@ export interface RequestItem {
   };
 }
 
-export interface CollectionRequest extends Timestamps {
+export interface RequestPickup extends AreaSnapshot {
+  address: string;
+  preferredDate: string;
+  preferredTimeSlot: string;
+  instructions?: string;
+}
+
+export interface RequestSchedule {
+  confirmedDate: string;
+  timeSlot: string;
+  confirmedAt?: Date;
+}
+
+export interface RequestCollection {
+  proofImage?: string;
+  notes?: string;
+  collectedAt: Date;
+}
+
+export interface StatusChange {
+  status: RequestStatus;
+  changedBy: UserId;
+  changedAt: Date;
+  action?: string;
+  reason?: string;
+}
+
+export interface CollectionRequest extends Timestamps, CustomerSnapshot {
   requestNumber: string;
-  customerId: UserId;
-  customerName: string;
-  customerPhone: string;
   operatorId?: UserId;
   items: RequestItem[];
-  pickup: {
-    address: string;
-    areaId: ObjectId;
-    areaName: string;
-    preferredDate: string;
-    preferredTimeSlot: string;
-    instructions?: string;
-  };
-  schedule?: { confirmedDate: string; timeSlot: string };
-  collection?: { proofImage?: string; notes?: string; collectedAt: Date };
+  pickup: RequestPickup;
+  schedule?: RequestSchedule;
+  collection?: RequestCollection;
   estimatedFee: number;
   finalFee?: number;
   status: RequestStatus;
   paymentStatus: PaymentStatus;
   rejectionReason?: string;
-  statusHistory: { status: RequestStatus; changedBy: UserId; changedAt: Date }[];
+  cancellationReason?: string;
+  verifiedTransactionId?: string;
+  approvedAt?: Date;
+  rejectedAt?: Date;
+  cancelledAt?: Date;
+  paidAt?: Date;
+  completedAt?: Date;
+  statusHistory: StatusChange[];
 }
 
 export interface Payment extends Timestamps {

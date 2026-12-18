@@ -7,8 +7,18 @@ export class InputError extends Error {
   }
 }
 
+export class HttpError extends Error {
+  constructor(public readonly status: number, public readonly code: string, message: string) {
+    super(message);
+  }
+}
+
 export const handleError: ErrorRequestHandler = (error: unknown, _request, response, next) => {
   if (response.headersSent) return next(error);
+  if (error instanceof HttpError) {
+    response.status(error.status).json({ error: { code: error.code, message: error.message } });
+    return;
+  }
   if (error instanceof InputError) {
     response.status(400).json({ error: { code: "INVALID_INPUT", field: error.field, message: error.message } });
     return;

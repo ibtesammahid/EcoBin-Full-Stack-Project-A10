@@ -5,9 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
-  Bell, Building2, CalendarPlus, ClipboardList, CreditCard, LayoutDashboard,
+  Building2, CalendarPlus, ClipboardList, CreditCard, LayoutDashboard,
   MapPin, Menu, Recycle, Users, type LucideIcon,
 } from "lucide-react";
+import { NotificationBell } from "@/components/dashboard/notification-bell.tsx";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -104,15 +105,7 @@ export function DashboardShell({ role, name, email, image, children }: {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <details className="relative">
-            <summary aria-label="Notifications" title="Notifications" className="grid size-10 cursor-pointer list-none place-items-center rounded-lg border bg-background text-heading hover:bg-muted [&::-webkit-details-marker]:hidden">
-              <Bell aria-hidden="true" className="size-5" />
-            </summary>
-            <div className="absolute right-0 z-40 mt-2 w-64 rounded-xl border bg-card p-4 text-sm shadow-lg">
-              <p className="font-semibold text-heading">Notifications</p>
-              <p className="mt-2 text-muted-foreground">No new notifications.</p>
-            </div>
-          </details>
+          <NotificationBell />
           <Link href={profile} className="flex min-w-0 items-center gap-2 rounded-xl p-1.5 hover:bg-muted" aria-label={`Profile for ${name}`}>
             <Avatar>{image && <AvatarImage src={image} alt="" />}<AvatarFallback>{initials(name)}</AvatarFallback></Avatar>
             <span className="hidden max-w-36 sm:block">

@@ -1,4 +1,4 @@
-import { MongoClient, type Db } from "mongodb";
+import { MongoClient, type Db, type IndexDescription } from "mongodb";
 import type { Area, Category, CollectionRequest, Notification, Payment, RecyclingCenter } from "./domain.js";
 
 export function databaseName(env: NodeJS.ProcessEnv) {
@@ -9,6 +9,19 @@ export function databaseName(env: NodeJS.ProcessEnv) {
   }
   return env.NODE_ENV === "production" ? prod : dev;
 }
+
+export const requestIndexSpecs: IndexDescription[] = [
+  { key: { requestNumber: 1 }, unique: true, name: "requestNumber_unique" },
+  { key: { customerId: 1, createdAt: -1 }, name: "customer_history" },
+  { key: { operatorId: 1, status: 1, createdAt: -1 }, name: "operator_work" },
+  { key: { status: 1, createdAt: -1 }, name: "status_queue" },
+];
+
+export const notificationIndexSpecs: IndexDescription[] = [
+  { key: { userId: 1, createdAt: -1 }, name: "recipient_feed" },
+  { key: { userId: 1, isRead: 1 }, name: "recipient_unread" },
+  { key: { userId: 1, requestId: 1 }, name: "recipient_request" },
+];
 
 export function businessCollections(db: Db) {
   return {
@@ -35,21 +48,13 @@ async function openDatabase() {
     await categories.createIndex({ isActive: 1, name: 1 });
     await areas.createIndex({ isActive: 1, city: 1, name: 1 });
     await recyclingCenters.createIndex({ isActive: 1, name: 1 });
-    await collectionRequests.createIndexes([
-      { key: { requestNumber: 1 }, unique: true },
-      { key: { customerId: 1, createdAt: -1 } },
-      { key: { operatorId: 1, status: 1, createdAt: -1 } },
-      { key: { status: 1, createdAt: -1 } },
-    ]);
+    await collectionRequests.createIndexes(requestIndexSpecs);
     await payments.createIndexes([
       { key: { transactionId: 1 }, unique: true },
       { key: { requestId: 1, createdAt: -1 } },
       { key: { customerId: 1, createdAt: -1 } },
     ]);
-    await notifications.createIndexes([
-      { key: { userId: 1, createdAt: -1 } },
-      { key: { userId: 1, isRead: 1 } },
-    ]);
+    await notifications.createIndexes(notificationIndexSpecs);
     return { client, db, collections };
   } catch (error) {
     await client.close();
