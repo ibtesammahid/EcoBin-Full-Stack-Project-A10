@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import { collectionRequestRouter } from "./routes/collection-requests.js";
-import { categoryRouter } from "./routes/categories.js";
+import { adminCategoryRouter, categoryRouter } from "./routes/categories.js";
 import { createCorsMiddleware } from "./http/cors.js";
 import { handleError } from "./http/errors.js";
 import { uploadRouter } from "./routes/uploads.js";
@@ -18,6 +18,7 @@ app.get("/api/health", (_request, response) => {
   response.json({ status: "ok" });
 });
 app.use("/api/categories", categoryRouter);
+app.use("/api/admin/categories", adminCategoryRouter);
 app.use("/api/collection-requests", collectionRequestRouter);
 
 app.use((_request, response) => {

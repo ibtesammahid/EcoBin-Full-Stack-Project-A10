@@ -28,10 +28,29 @@ function cloudinaryImage(url: URL, cloudName: string | undefined) {
     !url.pathname.endsWith("/");
 }
 
+export function isCloudinaryUpload(value: unknown): value is string {
+  const url = imageUrl(value);
+  return !!url && cloudinaryImage(url, process.env.CLOUDINARY_CLOUD_NAME);
+}
+
 export function hostedImage(value: unknown): value is string {
   const url = imageUrl(value);
   // Profiles can still reference earlier uploads recorded for this user.
   return !!url && (url.hostname === "i.ibb.co" || cloudinaryImage(url, process.env.CLOUDINARY_CLOUD_NAME));
+}
+
+export async function forwardImgBBImage(bytes: Buffer, type: string, apiKey: string, send = fetch) {
+  const form = new FormData();
+  form.set("key", apiKey);
+  form.set("image", new Blob([new Uint8Array(bytes)], { type }), `image.${type.slice(6)}`);
+  const result = await send("https://api.imgbb.com/1/upload", {
+    method: "POST", body: form, redirect: "error", signal: AbortSignal.timeout(30000),
+  });
+  if (!result.ok) throw new Error("Upload rejected");
+  const payload = await result.json();
+  const url = imageUrl(payload?.data?.url);
+  if (url?.hostname !== "i.ibb.co") throw new Error("Missing ImgBB image");
+  return url.href;
 }
 
 interface CloudinaryCredentials { cloudName: string; apiKey: string; apiSecret: string }
@@ -78,5 +97,32 @@ uploadRouter.post("/image", authenticate, requireRole(...roles),
     }
     const { db } = await connectDatabase();
     await db.collection("imageUploads").insertOne({ userId: authenticatedUserId(req), url, createdAt: new Date() });
+    res.status(201).json({ url });
+  });
+
+uploadRouter.post("/imgbb", authenticate, requireRole("ADMIN"),
+  express.raw({ type: types, limit: "5mb", inflate: false }), async (req, res) => {
+    const type = req.is(types);
+    if (!type) {
+      res.status(415).json({ error: { code: "UNSUPPORTED_IMAGE", message: "Choose a JPEG, PNG or WebP image." } });
+      return;
+    }
+    if (!Buffer.isBuffer(req.body) || !matchesImage(req.body, type)) {
+      throw new InputError("image", "The file does not match its image type.");
+    }
+    const apiKey = process.env.IMGBB_API_KEY;
+    if (!apiKey) {
+      res.status(503).json({ error: { code: "UPLOAD_UNAVAILABLE", message: "ImgBB image hosting is not configured." } });
+      return;
+    }
+    let url: string;
+    try {
+      url = await forwardImgBBImage(req.body, type, apiKey);
+    } catch {
+      res.status(502).json({ error: { code: "UPLOAD_FAILED", message: "ImgBB image upload failed. Please retry." } });
+      return;
+    }
+    const { db } = await connectDatabase();
+    await db.collection("imageUploads").insertOne({ userId: authenticatedUserId(req), url, provider: "imgbb", createdAt: new Date() });
     res.status(201).json({ url });
   });

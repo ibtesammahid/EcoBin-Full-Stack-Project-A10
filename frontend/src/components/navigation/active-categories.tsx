@@ -16,7 +16,7 @@ export function ActiveCategories() {
     const controller = new AbortController();
     async function loadCategories() {
       try {
-        const response = await fetch(`${apiUrl}/api/categories/active`, {
+        const response = await fetch(`${apiUrl}/api/categories?page=1&pageSize=12`, {
           cache: "no-store",
           credentials: "omit",
           signal: controller.signal,

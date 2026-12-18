@@ -10,7 +10,9 @@ Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for a Google web OAuth client.
 
 The Express backend verifies Better Auth JWTs against `${BETTER_AUTH_URL}/api/auth/jwks`; configure the same `BETTER_AUTH_URL` and `JWT_AUDIENCE` in `backend/.env`. The frontend obtains a fresh short-lived JWT for each `apiFetch` call and sends it only as a Bearer token; API 401s are not retried automatically.
 
-Set `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_CONTACT_PHONE`, and the optional `NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_INSTAGRAM_URL`, and `NEXT_PUBLIC_LINKEDIN_URL` values to publish footer contact and social links. Until configured, the footer explicitly flags missing contact details and shows no invented contact data. Active categories load from the backend’s public `/api/categories/active` endpoint when available.
+Set `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_CONTACT_PHONE`, and the optional `NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_INSTAGRAM_URL`, and `NEXT_PUBLIC_LINKEDIN_URL` values to publish footer contact and social links. Until configured, the footer explicitly flags missing contact details and shows no invented contact data. Active categories load from the backend’s public `/api/categories` endpoint when available.
+
+Configure `IMGBB_API_KEY` privately in `backend/.env` to enable category image uploads. Category forms accept only HTTPS image URLs hosted by ImgBB; the API key remains server-side.
 
 From `frontend/` on Node 24+, supply `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE` and `ADMIN_PASSWORD` privately and run `npm run bootstrap:admin`. Use the intended environment's `NODE_ENV` and database settings. Repeat runs preserve the existing active administrator and its password. Setup refuses to promote an existing customer. Remove the bootstrap credentials after use.
 
