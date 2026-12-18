@@ -2,10 +2,10 @@ import { Router } from "express";
 import type { ObjectId } from "mongodb";
 import { authenticate, authenticatedUserId, requireRole, userIdFilter } from "../auth/jwt.js";
 import { connectDatabase } from "../db.js";
+import { cloudinaryImageUrl } from "../cloudinary.js";
 import { roles } from "../domain.js";
 import { InputError } from "../http/errors.js";
 import { objectFields } from "../http/validation.js";
-import { hostedImage } from "./uploads.js";
 
 export function profileChanges(input: unknown) {
   const body = objectFields(input, ["name", "phone", "image"]);
@@ -24,7 +24,7 @@ export function profileChanges(input: unknown) {
     changes.phone = body.phone.trim();
   }
   if ("image" in body) {
-    if (body.image !== null && !hostedImage(body.image)) throw new InputError("image", "Choose an uploaded avatar.");
+    if (body.image !== null && !cloudinaryImageUrl(body.image)) throw new InputError("image", "Choose an uploaded Cloudinary avatar.");
     changes.image = body.image;
   }
   return changes;

@@ -11,9 +11,9 @@ export function validName(value: unknown): value is string {
   return typeof value === "string" && value.trim().length >= 2 && value.trim().length <= 100;
 }
 
-export function validImgBBImage(value: unknown): value is string {
+export function cloudinaryImageUrl(value: unknown): value is string {
   if (typeof value !== "string" || !URL.canParse(value)) return false;
   const url = new URL(value);
-  return url.protocol === "https:" && url.hostname === "i.ibb.co" && !url.username && !url.password && !url.port &&
-    url.pathname.split("/").filter(Boolean).length >= 2 && !url.hash;
+  return url.protocol === "https:" && url.hostname === "res.cloudinary.com" && !url.username && !url.password &&
+    !url.port && !url.search && !url.hash && /^\/[^/]+\/image\/upload\/.+/.test(url.pathname) && !url.pathname.endsWith("/");
 }

@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api-client";
+import { cloudinaryImageUrl } from "@/lib/account-rules";
 
 export interface CategoryRecord {
   id: string;
@@ -43,16 +44,6 @@ function formDefaults(category?: CategoryRecord | null): FormValues {
     pricePerKg: category.pricePerKg,
     isActive: category.isActive,
   } : { name: "", description: "", image: "", examplesText: "", pricePerKg: 0, isActive: true };
-}
-
-function cloudinaryImageUrl(value: string) {
-  try {
-    const url = new URL(value);
-    return url.origin === "https://res.cloudinary.com" && !url.username && !url.password &&
-      /^\/[^/]+\/image\/upload\/.+/.test(url.pathname) && !url.pathname.endsWith("/");
-  } catch {
-    return false;
-  }
 }
 
 export function CategoryFormDialog({ open, category, onOpenChange, onSaved }: {

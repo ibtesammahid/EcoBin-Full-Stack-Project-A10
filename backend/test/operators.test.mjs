@@ -211,7 +211,7 @@ test("delete removes only unused operator account and cleans auth records; refer
   runtime.accounts.push({ userId: new ObjectId(unusedId) });
   runtime.verifications.push({ identifier: "bob@example.test" });
   runtime.notifications.push({ userId: unusedId });
-  runtime.imageUploads.push({ userId: unusedId, url: "https://i.ibb.co/a/b.png" });
+  runtime.imageUploads.push({ userId: unusedId, url: "https://res.cloudinary.com/ecobin-test/image/upload/v1/avatar.png" });
 
   const deleted = await fetch(`${base}/api/admin/operators/${unusedId}`, { method: "DELETE", headers: adminHeaders() });
   assert.equal(deleted.status, 200);

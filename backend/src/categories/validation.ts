@@ -1,15 +1,9 @@
+import { cloudinaryImageUrl } from "../cloudinary.js";
 import { objectFields } from "../http/validation.js";
 import { InputError } from "../http/errors.js";
 import type { Category } from "../domain.js";
 
 export const categoryFields = ["name", "description", "image", "examples", "pricePerKg", "isActive"] as const;
-
-export function imgBBImageUrl(value: unknown): value is string {
-  if (typeof value !== "string" || !URL.canParse(value)) return false;
-  const url = new URL(value);
-  return url.protocol === "https:" && url.hostname === "i.ibb.co" && !url.username && !url.password && !url.port &&
-    url.pathname.split("/").filter(Boolean).length >= 2 && !url.hash;
-}
 
 export function validateCategory(input: unknown): Omit<Category, "createdAt" | "updatedAt"> {
   const fields = objectFields(input, categoryFields);
@@ -19,7 +13,7 @@ export function validateCategory(input: unknown): Omit<Category, "createdAt" | "
   const description = typeof fields.description === "string" ? fields.description.trim() : "";
   if (!description || description.length > 1000) throw new InputError("description", "Description is required and must be at most 1000 characters.");
 
-  if (!imgBBImageUrl(fields.image)) throw new InputError("image", "Upload a valid ImgBB image before saving.");
+  if (!cloudinaryImageUrl(fields.image)) throw new InputError("image", "Upload a valid Cloudinary image before saving.");
 
   if (!Array.isArray(fields.examples) || fields.examples.length < 1 || fields.examples.length > 12) {
     throw new InputError("examples", "Add between 1 and 12 accepted examples.");

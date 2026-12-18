@@ -4,14 +4,14 @@ import { after, before, beforeEach, test } from "node:test";
 import express from "express";
 import { ObjectId } from "mongodb";
 import { createAdminCategoryRouter, createPublicCategoryRouter } from "../src/routes/categories.ts";
-import { forwardImgBBImage, matchesImage } from "../src/routes/uploads.ts";
 import { handleError } from "../src/http/errors.ts";
 
 const adminToken = "test-admin";
 const customerToken = "test-customer";
-const image = "https://i.ibb.co/a1b2c3/category.png";
-const replacementImage = "https://i.ibb.co/d4e5f6/replacement.webp";
-const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=", "base64");
+const cloudName = "ecobin-test";
+const image = `https://res.cloudinary.com/${cloudName}/image/upload/v1/categories/category.png`;
+const replacementImage = `https://res.cloudinary.com/${cloudName}/image/upload/v2/categories/replacement.webp`;
+process.env.CLOUDINARY_CLOUD_NAME = cloudName;
 let collections;
 let server;
 let base;
@@ -143,7 +143,7 @@ test("public categories paginate/search active entries and hide inactive details
   assert.equal(inactive.status, 404);
 });
 
-test("only admins can access category management; server validates pricing and ImgBB URLs", async () => {
+test("only admins can access category management; server validates pricing and Cloudinary URLs", async () => {
   const unauthenticated = await fetch(`${base}/api/admin/categories`);
   assert.equal(unauthenticated.status, 401);
   const denied = await fetch(`${base}/api/admin/categories`, {
@@ -160,7 +160,7 @@ test("only admins can access category management; server validates pricing and I
 
   const invalidImage = await fetch(`${base}/api/admin/categories`, {
     method: "POST", headers: adminHeaders(),
-    body: JSON.stringify({ name: "Invalid", description: "Bad image", image: "https://res.cloudinary.com/test/image.png", examples: ["Example"], pricePerKg: 0, isActive: true }),
+    body: JSON.stringify({ name: "Invalid", description: "Bad image", image: "https://res.cloudinary.com/other-cloud/image/upload/v1/category.png", examples: ["Example"], pricePerKg: 0, isActive: true }),
   });
   assert.equal(invalidImage.status, 400);
 });
@@ -220,20 +220,4 @@ test("delete removes unused categories but deactivates referenced categories wit
   assert.equal(unusedResponse.status, 200);
   assert.equal((await unusedResponse.json()).action, "deleted");
   assert.equal(await collections.categories.findOne({ _id: unusedId }), null);
-});
-
-test("ImgBB upload forwards validated image data and rejects non-ImgBB URLs", async () => {
-  assert.equal(matchesImage(png, "image/png"), true);
-  const uploaded = await forwardImgBBImage(png, "image/png", "test-imgbb-key", async (target, init) => {
-    assert.equal(target, "https://api.imgbb.com/1/upload");
-    assert.equal(init.method, "POST");
-    assert.equal(init.body.get("key"), "test-imgbb-key");
-    const file = init.body.get("image");
-    assert.equal(file.type, "image/png");
-    assert.deepEqual(Buffer.from(await file.arrayBuffer()), png);
-    return Response.json({ data: { url: image } });
-  });
-  assert.equal(uploaded, image);
-  await assert.rejects(forwardImgBBImage(png, "image/png", "test", async () => Response.json({ data: { url: replacementImage.replace("i.ibb.co", "other.example") } })));
-  await assert.rejects(forwardImgBBImage(png, "image/png", "test", async () => new Response(null, { status: 502 })));
 });

@@ -1,4 +1,4 @@
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, validImgBBImage, validName, validPhone } from "./account-rules.ts";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, cloudinaryImageUrl, validName, validPhone } from "./account-rules.ts";
 import { openAuth } from "./auth.ts";
 
 export class OperatorProvisioningError extends Error {
@@ -54,16 +54,16 @@ export async function provisionOperatorForAdmin(
     throw new OperatorProvisioningError(400, "INVALID_INPUT", `Password must be ${MIN_PASSWORD_LENGTH} to ${MAX_PASSWORD_LENGTH} characters.`);
   }
   if (input.password !== input.confirmPassword) throw new OperatorProvisioningError(400, "INVALID_INPUT", "Passwords must match.");
-  if (input.image !== undefined && input.image !== null && !validImgBBImage(input.image)) {
-    throw new OperatorProvisioningError(400, "INVALID_INPUT", "Choose an uploaded ImgBB avatar.");
+  if (input.image !== undefined && input.image !== null && !cloudinaryImageUrl(input.image)) {
+    throw new OperatorProvisioningError(400, "INVALID_INPUT", "Choose an uploaded Cloudinary avatar.");
   }
 
   const openRuntime = dependencies.openAuth ?? (openAuth as OpenAuthForProvisioning);
   const runtime = await openRuntime(email, "OPERATOR", false);
   try {
     if (input.image) {
-      if (typeof admin.id !== "string" || !await runtime.db.collection("imageUploads").findOne({ userId: admin.id, url: input.image, provider: "imgbb" })) {
-        throw new OperatorProvisioningError(400, "INVALID_INPUT", "Choose an ImgBB image uploaded by this admin account.");
+      if (typeof admin.id !== "string" || !await runtime.db.collection("imageUploads").findOne({ userId: admin.id, url: input.image })) {
+        throw new OperatorProvisioningError(400, "INVALID_INPUT", "Choose a Cloudinary image uploaded by this admin account.");
       }
     }
     if (await runtime.db.collection("user").findOne({ email })) {

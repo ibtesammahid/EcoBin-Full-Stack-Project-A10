@@ -14,6 +14,7 @@ const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 const url = "https://res.cloudinary.com/ecobin-test/image/upload/v1/avatar.png";
 const credentials = { cloudName: "ecobin-test", apiKey: "test-key", apiSecret: "test-secret" };
 const endpoint = "https://api.cloudinary.com/v1_1/ecobin-test/image/upload";
+process.env.CLOUDINARY_CLOUD_NAME = credentials.cloudName;
 
 test("validates file signatures, MIME and the provider response", async () => {
   assert(matchesImage(png, "image/png"));
@@ -34,18 +35,17 @@ test("validates file signatures, MIME and the provider response", async () => {
     return Response.json({ secure_url: url });
   });
   assert.equal(uploaded, url);
-  for (const response of [new Response(null, { status: 502 }), Response.json({}), Response.json({ secure_url: url.replace("ecobin-test", "other-cloud") }), Response.json({ secure_url: "https://i.ibb.co/test/avatar.png" })]) {
+  for (const response of [new Response(null, { status: 502 }), Response.json({}), Response.json({ secure_url: url.replace("ecobin-test", "other-cloud") }), Response.json({ secure_url: "https://example.com/avatar.png" })]) {
     await assert.rejects(forwardImage(png, "image/png", credentials, async () => response));
   }
 });
 
 test("profile changes allow only editable fields", () => {
-  for (const body of [{ role: "ADMIN" }, { email: "other@example.test" }, { isActive: true }, { image: "invalid" }, {}, { phone: "abc" }]) {
+  for (const body of [{ role: "ADMIN" }, { email: "other@example.test" }, { isActive: true }, { image: "invalid" }, { image: "https://example.com/avatar.png" }, {}, { phone: "abc" }]) {
     assert.throws(() => profileChanges(body));
   }
   assert.deepEqual(profileChanges({ name: " Customer Name ", image: null }), { name: "Customer Name", image: null });
-  const legacy = "https://i.ibb.co/test/avatar.png";
-  assert.deepEqual(profileChanges({ image: legacy }), { image: legacy });
+  assert.deepEqual(profileChanges({ image: url }), { image: url });
 });
 
 test("JWT-protected upload and profile persist across fresh HTTP reads", { skip: !process.env.PROFILE_TEST_MONGODB_URI }, async () => {

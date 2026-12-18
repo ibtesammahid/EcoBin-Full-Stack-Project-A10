@@ -44,8 +44,7 @@ export function ImageUploader({ purpose, value, onChange, disabled }: ImageUploa
     setPreview(URL.createObjectURL(selected));
     setBusy(true);
     try {
-      const endpoint = purpose === "category" || purpose === "operatorAvatar" ? "/api/uploads/imgbb" : "/api/uploads/image";
-      const response = await apiFetch(endpoint, {
+      const response = await apiFetch("/api/uploads/image", {
         method: "POST", headers: { "Content-Type": selected.type }, body: selected, signal: controller.signal,
       });
       const result = await response.json();

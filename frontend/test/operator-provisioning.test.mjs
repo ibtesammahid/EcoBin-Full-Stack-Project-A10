@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { OperatorProvisioningError, provisionOperatorForAdmin } from "../src/lib/operator-provisioning.ts";
 
+const cloudinaryImage = "https://res.cloudinary.com/ecobin-test/image/upload/v1/operators/avatar.png";
 const validInput = {
   name: "Test Operator",
   email: "operator@example.test",
@@ -29,6 +30,7 @@ test("operator creation manually validates registration fields", async () => {
     { ...validInput, phone: "invalid" },
     { ...validInput, password: "short" },
     { ...validInput, confirmPassword: "different" },
+    { ...validInput, image: "https://example.com/avatar.png" },
   ]) {
     await assert.rejects(provisionOperatorForAdmin(admin, input), error =>
       error instanceof OperatorProvisioningError && error.status === 400 && error.code === "INVALID_INPUT",
@@ -69,7 +71,7 @@ function fakeAuth({ existingEmails = [], authStatus = 200 } = {}) {
         collection: name => ({
           findOne: async filter => {
             if (name === "user" && typeof filter.email === "string") return users.get(filter.email.toLowerCase()) ?? null;
-            if (name === "imageUploads" && filter.provider === "imgbb" && filter.userId === "admin-id") return { _id: "upload" };
+            if (name === "imageUploads" && filter.userId === "admin-id") return { _id: "upload" };
             return null;
           },
         }),
@@ -85,7 +87,7 @@ test("operator creation uses trusted server logic without an admin session swap"
     const { calls, openAuth } = fakeAuth();
     const result = await provisionOperatorForAdmin(
       { id: "admin-id", role: "ADMIN", isActive: true },
-      { ...validInput, image: "https://i.ibb.co/abcd/image.png" },
+      { ...validInput, image: cloudinaryImage },
       { openAuth },
     );
     assert.equal(result.role, "OPERATOR");
@@ -96,7 +98,7 @@ test("operator creation uses trusted server logic without an admin session swap"
     assert.equal(calls.signUp[0].body.role, undefined);
     assert.equal(calls.signUp[0].body.isActive, undefined);
     assert.equal(calls.signUp[0].body.phone, validInput.phone);
-    assert.equal(calls.signUp[0].body.image, "https://i.ibb.co/abcd/image.png");
+    assert.equal(calls.signUp[0].body.image, cloudinaryImage);
   });
 });
 

@@ -1,11 +1,11 @@
 import { Router, type RequestHandler } from "express";
 import { ObjectId, type Filter, type WithId } from "mongodb";
 import { authenticate, authenticatedUserId, requireRole, userIdFilter } from "../auth/jwt.js";
+import { cloudinaryImageUrl } from "../cloudinary.js";
 import { connectDatabase } from "../db.js";
 import type { CollectionRequest, RequestStatus, Role } from "../domain.js";
 import { InputError } from "../http/errors.js";
 import { businessId, objectFields } from "../http/validation.js";
-import { imgBBImageUrl } from "../categories/validation.js";
 
 interface OperatorRecord {
   _id: string | ObjectId;
@@ -300,13 +300,13 @@ export function createAdminOperatorRouter(runtimeProvider: RuntimeProvider = liv
         changes.phone = fields.phone.trim();
       }
       if ("image" in fields) {
-        if (fields.image !== null && (typeof fields.image !== "string" || !imgBBImageUrl(fields.image))) {
-          throw new InputError("image", "Choose an uploaded ImgBB avatar.");
+        if (fields.image !== null && !cloudinaryImageUrl(fields.image)) {
+          throw new InputError("image", "Choose an uploaded Cloudinary avatar.");
         }
         if (typeof fields.image === "string" && !await runtime.db.collection("imageUploads").findOne({
-          userId: authenticatedUserId(request), url: fields.image, provider: "imgbb",
+          userId: authenticatedUserId(request), url: fields.image,
         })) {
-          throw new InputError("image", "Choose an ImgBB image uploaded by this admin account.");
+          throw new InputError("image", "Choose a Cloudinary image uploaded by this admin account.");
         }
         changes.image = fields.image as string | null;
       }
