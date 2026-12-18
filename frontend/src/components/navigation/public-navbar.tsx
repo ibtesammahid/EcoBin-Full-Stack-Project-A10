@@ -10,13 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Logo } from "@/components/shared/logo";
 import { authClient } from "@/lib/auth-client";
 import { dashboardPath, profilePath } from "@/lib/dashboard-path";
-
-const publicLinks = [
-  { href: "/", label: "Home" },
-  { href: "/#about", label: "About Us" },
-  { href: "/#services", label: "Services" },
-  { href: "/#categories", label: "Categories" },
-];
+import { publicNavigation } from "@/lib/public-catalog.ts";
 
 function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || "E";
@@ -71,7 +65,7 @@ export function PublicNavbar() {
       <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-4 px-gutter">
         <Link href="/" aria-label="ECOBIN home" className="shrink-0"><Logo /></Link>
         <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
-          {publicLinks.map(link => <Link key={link.href} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted" href={link.href}>{link.label}</Link>)}
+          {publicNavigation.map(link => <Link key={link.href} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted" href={link.href}>{link.label}</Link>)}
         </nav>
         <div className="hidden items-center gap-1 lg:flex">{accountLinks}</div>
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -83,7 +77,7 @@ export function PublicNavbar() {
               <SheetTitle><Link href="/" aria-label="ECOBIN home" onClick={() => setMobileOpen(false)}><Logo /></Link></SheetTitle>
             </SheetHeader>
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1 px-4">
-              {publicLinks.map(link => <Link key={link.href} className="rounded-lg px-3 py-3 text-base font-medium hover:bg-muted" href={link.href} onClick={() => setMobileOpen(false)}>{link.label}</Link>)}
+              {publicNavigation.map(link => <Link key={link.href} className="rounded-lg px-3 py-3 text-base font-medium hover:bg-muted" href={link.href} onClick={() => setMobileOpen(false)}>{link.label}</Link>)}
               <div className="my-2 border-t" />
               {user ? <>
                 <Link className="rounded-lg px-3 py-3 font-medium text-primary hover:bg-muted" href={dashboard} onClick={() => setMobileOpen(false)}>Dashboard</Link>

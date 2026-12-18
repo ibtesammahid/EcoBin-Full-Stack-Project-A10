@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BriefcaseBusiness, Camera, Link2, Mail, Phone, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { ActiveCategories } from "@/components/navigation/active-categories";
+import { legalLinks, publicNavigation } from "@/lib/public-catalog.ts";
 
 function safeSocialUrl(value: string | undefined) {
   if (!value?.trim()) return undefined;
@@ -38,12 +39,9 @@ export function SiteFooter() {
       <nav aria-label="Footer quick links" className="space-y-4">
         <h2 className="font-semibold text-heading">Quick links</h2>
         <ul className="space-y-2 text-sm">
-          <li><Link className="hover:text-primary" href="/">Home</Link></li>
-          <li><Link className="hover:text-primary" href="/#about">About Us</Link></li>
-          <li><Link className="hover:text-primary" href="/#services">Services</Link></li>
-          <li><Link className="hover:text-primary" href="/#categories">Categories</Link></li>
-          <li><Link className="hover:text-primary" href="/privacy">Privacy</Link></li>
-          <li><Link className="hover:text-primary" href="/terms">Terms</Link></li>
+          {[...publicNavigation, ...legalLinks].map(link => <li key={link.href}>
+            <Link className="hover:text-primary" href={link.href}>{link.label}</Link>
+          </li>)}
         </ul>
       </nav>
 
