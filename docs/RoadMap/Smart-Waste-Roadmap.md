@@ -188,10 +188,10 @@ Suggested commit — `feat: build responsive public and dashboard layouts`
 
 **Image uploads and profiles** · Day 9
 
-Suggested commit — `feat: integrate ImgBB and editable profiles`
+Suggested commit — `feat: integrate Cloudinary and editable profiles`
 
 - [ ] Protect POST `/api/uploads/image` with JWT. Send the selected file as the raw request body with its image content type. Use `express.raw()` with a size limit and validate the image bytes and type.
-- [ ] Build ImageUploader with client-side type and size checks, preview, loading state and error handling. Forward the image from Express to ImgBB using fetch and FormData. Keep `IMGBB_API_KEY` server-side and store the returned image URL in MongoDB.
+- [ ] Build ImageUploader with client-side type and size checks, preview, loading state and error handling. Forward the image from Express to Cloudinary using fetch and FormData. Keep `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` server-side and store the returned image URL in MongoDB.
 - [ ] Require category images. Allow optional Customer and Operator avatars, waste images and collection proof.
 - [ ] Use GET and PATCH `/api/users/me` to view and edit name, phone and image. Keep email and role read-only.
 - [ ] Allowlist editable fields on the backend and refresh the navbar after edits.
@@ -542,7 +542,7 @@ Suggested commit — `test: test the complete workflow and failure cases`
 Suggested commit — `docs: publish both applications and document setup`
 
 - [ ] Build and lint both projects. Resolve TypeScript errors and remove debug logs.
-- [ ] Deploy Next.js to Vercel and Express to Render or Vercel. Configure MongoDB Atlas, ImgBB, Gemini and sandbox payment credentials.
+- [ ] Deploy Next.js to Vercel and Express to Render or Vercel. Configure MongoDB Atlas, Cloudinary, Gemini and sandbox payment credentials.
 - [ ] Set production environment variables, trusted origins, CORS, Google redirects, JWKS, issuer, audience and public gateway callback URLs.
 - [ ] Verify database access, login, logout, refresh, uploads, checkout, AI and every dashboard on the deployed URLs.
 - [ ] Document the project, live URL, both repositories, features, stack, roles, workflow, installation, example variables, screenshots and tests.
@@ -561,7 +561,7 @@ Suggested commit — `docs: publish both applications and document setup`
 | Forms and data | React Hook Form rules, custom validators, fetch, React state, Recharts |
 | Identity | Better Auth with MongoDB adapter and JWT plugin. Express authenticates users only via Bearer JWTs verified with `jose`. |
 | Backend | Node.js, Express, TypeScript, MongoDB Atlas, native `mongodb` driver |
-| Integrations | ImgBB uploads and hosting, SSLCommerz sandbox, Gemini |
+| Integrations | Cloudinary uploads and hosting, SSLCommerz sandbox, Gemini |
 | Frontend folders | `src/app` with `(public)`, `(auth)`, `dashboard`, `operator`, `admin`, `api/auth`. Use `components`, `hooks`, `lib`, `providers`, `services`, `validation`, `types` and `constants` alongside it. |
 | Backend folders | `src/config`, `middleware`, `modules`, `utils`, `types`, `app.ts`, `server.ts`. Group collection queries, validation, service, controller and routes by feature. |
 
@@ -649,7 +649,7 @@ Use these suggested names in example files. Store actual secrets only in the rel
 - [ ] Next.js public values — `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`
 - [ ] Next.js server values — `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `MONGODB_URI`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 - [ ] Express — `PORT`, `MONGODB_URI`, `CLIENT_URL`, `SERVER_URL`, `BETTER_AUTH_JWKS_URL`, `JWT_ISSUER`, `JWT_AUDIENCE`
-- [ ] Integrations — `IMGBB_API_KEY` (Express only), `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `GEMINI_API_KEY`
+- [ ] Integrations — `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` (Express only), `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `GEMINI_API_KEY`
 
 ### Git and handoff
 

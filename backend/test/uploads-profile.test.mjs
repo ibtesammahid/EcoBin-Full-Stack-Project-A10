@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import test from "node:test";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { ObjectId } from "mongodb";
@@ -11,23 +11,31 @@ import { app } from "../src/app.ts";
 import { connectDatabase } from "../src/db.ts";
 
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=", "base64");
-const url = "https://i.ibb.co/test/avatar.png";
+const url = "https://res.cloudinary.com/ecobin-test/image/upload/v1/avatar.png";
+const credentials = { cloudName: "ecobin-test", apiKey: "test-key", apiSecret: "test-secret" };
+const endpoint = "https://api.cloudinary.com/v1_1/ecobin-test/image/upload";
 
 test("validates file signatures, MIME and the provider response", async () => {
   assert(matchesImage(png, "image/png"));
   assert(!matchesImage(png, "image/jpeg"));
   assert(!matchesImage(png.subarray(0, 8), "image/png"));
   assert(!matchesImage(Buffer.from("not an image"), "image/webp"));
-  const uploaded = await forwardImage(png, "image/png", "fixture", async (_url, init) => {
+  const uploaded = await forwardImage(png, "image/png", credentials, async (target, init) => {
+    assert.equal(target, endpoint);
     assert.equal(init.method, "POST");
-    const image = init.body.get("image");
+    const timestamp = init.body.get("timestamp");
+    assert.match(timestamp, /^\d+$/);
+    assert.equal(init.body.get("api_key"), credentials.apiKey);
+    assert.equal(init.body.get("signature"), createHash("sha256").update(`timestamp=${timestamp}${credentials.apiSecret}`).digest("hex"));
+    assert.deepEqual([...init.body.keys()].sort(), ["api_key", "file", "signature", "timestamp"]);
+    const image = init.body.get("file");
     assert.equal(image.type, "image/png");
     assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
-    return Response.json({ success: true, data: { url } });
+    return Response.json({ secure_url: url });
   });
   assert.equal(uploaded, url);
-  for (const response of [new Response(null, { status: 502 }), Response.json({ success: false }), Response.json({ success: true, data: {} })]) {
-    await assert.rejects(forwardImage(png, "image/png", "fixture", async () => response));
+  for (const response of [new Response(null, { status: 502 }), Response.json({}), Response.json({ secure_url: url.replace("ecobin-test", "other-cloud") }), Response.json({ secure_url: "https://i.ibb.co/test/avatar.png" })]) {
+    await assert.rejects(forwardImage(png, "image/png", credentials, async () => response));
   }
 });
 
@@ -36,6 +44,8 @@ test("profile changes allow only editable fields", () => {
     assert.throws(() => profileChanges(body));
   }
   assert.deepEqual(profileChanges({ name: " Customer Name ", image: null }), { name: "Customer Name", image: null });
+  const legacy = "https://i.ibb.co/test/avatar.png";
+  assert.deepEqual(profileChanges({ image: legacy }), { image: legacy });
 });
 
 test("JWT-protected upload and profile persist across fresh HTTP reads", { skip: !process.env.PROFILE_TEST_MONGODB_URI }, async () => {
@@ -50,7 +60,8 @@ test("JWT-protected upload and profile persist across fresh HTTP reads", { skip:
   Object.assign(process.env, {
     MONGODB_URI: process.env.PROFILE_TEST_MONGODB_URI, NODE_ENV: "test",
     MONGODB_DB_DEV: "ecobin_profile_test_" + randomUUID().replaceAll("-", ""),
-    BETTER_AUTH_URL: issuer, IMGBB_API_KEY: "fixture", JWT_AUDIENCE: "profile-test",
+    BETTER_AUTH_URL: issuer, JWT_AUDIENCE: "profile-test",
+    CLOUDINARY_CLOUD_NAME: credentials.cloudName, CLOUDINARY_API_KEY: credentials.apiKey, CLOUDINARY_API_SECRET: credentials.apiSecret,
   });
   const { db, client } = await connectDatabase();
   const server = app.listen(0, "127.0.0.1");
@@ -58,8 +69,8 @@ test("JWT-protected upload and profile persist across fresh HTTP reads", { skip:
   const base = "http://127.0.0.1:" + server.address().port;
   const originalFetch = globalThis.fetch;
   let failHosting = false;
-  globalThis.fetch = (target, options) => String(target) === "https://api.imgbb.com/1/upload"
-    ? Promise.resolve(failHosting ? new Response(null, { status: 500 }) : Response.json({ success: true, data: { url } }))
+  globalThis.fetch = (target, options) => String(target) === endpoint
+    ? Promise.resolve(failHosting ? new Response(null, { status: 500 }) : Response.json({ secure_url: url }))
     : originalFetch(target, options);
   try {
     const id = new ObjectId();

@@ -1,4 +1,5 @@
 import express from "express";
+import { createHash } from "node:crypto";
 import { authenticate, authenticatedUserId, requireRole } from "../auth/jwt.js";
 import { connectDatabase } from "../db.js";
 import { roles } from "../domain.js";
@@ -16,24 +17,41 @@ export function matchesImage(bytes: Buffer, type: string) {
     bytes.toString("ascii", 8, 12) === "WEBP" && ["VP8 ", "VP8L", "VP8X"].includes(bytes.toString("ascii", 12, 16));
 }
 
-export function hostedImage(value: unknown): value is string {
-  if (typeof value !== "string" || !URL.canParse(value)) return false;
+function imageUrl(value: unknown): URL | null {
+  if (typeof value !== "string" || !URL.canParse(value)) return null;
   const url = new URL(value);
-  return url.protocol === "https:" && url.hostname === "i.ibb.co" &&
-    !url.username && !url.password && !url.port && url.pathname.length > 1;
+  return url.protocol === "https:" && !url.username && !url.password && !url.port && url.pathname.length > 1 ? url : null;
 }
 
-export async function forwardImage(bytes: Buffer, type: string, key: string, send = fetch) {
+function cloudinaryImage(url: URL, cloudName: string | undefined) {
+  return !!cloudName && url.hostname === "res.cloudinary.com" && url.pathname.startsWith(`/${cloudName}/image/upload/`) &&
+    !url.pathname.endsWith("/");
+}
+
+export function hostedImage(value: unknown): value is string {
+  const url = imageUrl(value);
+  // Profiles can still reference earlier uploads recorded for this user.
+  return !!url && (url.hostname === "i.ibb.co" || cloudinaryImage(url, process.env.CLOUDINARY_CLOUD_NAME));
+}
+
+interface CloudinaryCredentials { cloudName: string; apiKey: string; apiSecret: string }
+
+export async function forwardImage(bytes: Buffer, type: string, credentials: CloudinaryCredentials, send = fetch) {
+  const { cloudName, apiKey, apiSecret } = credentials;
+  const timestamp = String(Math.floor(Date.now() / 1000));
   const form = new FormData();
-  form.set("key", key);
-  form.set("image", new Blob([new Uint8Array(bytes)], { type }), `image.${type.slice(6)}`);
-  const result = await send("https://api.imgbb.com/1/upload", {
+  form.set("api_key", apiKey);
+  form.set("timestamp", timestamp);
+  form.set("signature", createHash("sha256").update(`timestamp=${timestamp}${apiSecret}`).digest("hex"));
+  form.set("file", new Blob([new Uint8Array(bytes)], { type }), `image.${type.slice(6)}`);
+  const result = await send(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
     method: "POST", body: form, redirect: "error", signal: AbortSignal.timeout(30000),
   });
   if (!result.ok) throw new Error("Upload rejected");
   const payload = await result.json();
-  if (payload?.success !== true || !hostedImage(payload.data?.url)) throw new Error("Missing hosted image");
-  return payload.data.url as string;
+  const url = imageUrl(payload?.secure_url);
+  if (!url || !cloudinaryImage(url, cloudName)) throw new Error("Missing hosted image");
+  return url.href;
 }
 
 uploadRouter.post("/image", authenticate, requireRole(...roles),
@@ -46,14 +64,14 @@ uploadRouter.post("/image", authenticate, requireRole(...roles),
     if (!Buffer.isBuffer(req.body) || !matchesImage(req.body, type)) {
       throw new InputError("image", "The file does not match its image type.");
     }
-    const key = process.env.IMGBB_API_KEY;
-    if (!key) {
+    const { CLOUDINARY_CLOUD_NAME: cloudName, CLOUDINARY_API_KEY: apiKey, CLOUDINARY_API_SECRET: apiSecret } = process.env;
+    if (!cloudName || !apiKey || !apiSecret) {
       res.status(503).json({ error: { code: "UPLOAD_UNAVAILABLE", message: "Image hosting is unavailable." } });
       return;
     }
     let url: string;
     try {
-      url = await forwardImage(req.body, type, key);
+      url = await forwardImage(req.body, type, { cloudName, apiKey, apiSecret });
     } catch {
       res.status(502).json({ error: { code: "UPLOAD_FAILED", message: "Image hosting failed. Please retry." } });
       return;
