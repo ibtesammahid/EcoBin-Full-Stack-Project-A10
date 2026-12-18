@@ -4,11 +4,15 @@ import { collectionRequestRouter } from "./routes/collection-requests.js";
 import { categoryRouter } from "./routes/categories.js";
 import { createCorsMiddleware } from "./http/cors.js";
 import { handleError } from "./http/errors.js";
+import { uploadRouter } from "./routes/uploads.js";
+import { profileRouter } from "./routes/profile.js";
 
 export const app = express();
 
 app.use(createCorsMiddleware());
+app.use("/api/uploads", uploadRouter);
 app.use(express.json());
+app.use("/api/users", profileRouter);
 
 app.get("/api/health", (_request, response) => {
   response.json({ status: "ok" });

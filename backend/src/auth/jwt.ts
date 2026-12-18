@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import { ObjectId, type Filter } from "mongodb";
 import { connectDatabase } from "../db.js";
 import { roles, type Role } from "../domain.js";
@@ -133,6 +133,11 @@ export function createAuthenticate(dependencies: Partial<AuthDependencies> = {})
 }
 
 export const authenticate = createAuthenticate();
+
+export function authenticatedUserId(request: Request): string {
+  if (!request.authUser) throw new Error("Authentication middleware must run before this handler.");
+  return request.authUser.id;
+}
 
 export function requireRole(...allowedRoles: Role[]): RequestHandler {
   return (request, response, next) => {

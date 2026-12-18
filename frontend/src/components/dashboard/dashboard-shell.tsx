@@ -8,7 +8,7 @@ import {
   Bell, Building2, CalendarPlus, ClipboardList, CreditCard, LayoutDashboard,
   MapPin, Menu, Recycle, Users, type LucideIcon,
 } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Logo } from "@/components/shared/logo";
@@ -48,10 +48,11 @@ function SidebarLinks({ role, onNavigate }: { role: DashboardRole; onNavigate?: 
   </nav>;
 }
 
-export function DashboardShell({ role, name, email, children }: {
+export function DashboardShell({ role, name, email, image, children }: {
   role: DashboardRole;
   name: string;
   email: string;
+  image?: string | null;
   children: ReactNode;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -113,7 +114,7 @@ export function DashboardShell({ role, name, email, children }: {
             </div>
           </details>
           <Link href={profile} className="flex min-w-0 items-center gap-2 rounded-xl p-1.5 hover:bg-muted" aria-label={`Profile for ${name}`}>
-            <Avatar><AvatarFallback>{initials(name)}</AvatarFallback></Avatar>
+            <Avatar>{image && <AvatarImage src={image} alt="" />}<AvatarFallback>{initials(name)}</AvatarFallback></Avatar>
             <span className="hidden max-w-36 sm:block">
               <span className="block truncate text-sm font-semibold text-heading">{name}</span>
               <span className="block truncate text-xs text-muted-foreground">{email}</span>

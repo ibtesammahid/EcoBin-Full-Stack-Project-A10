@@ -11,5 +11,5 @@ export function DashboardGuard({ role, children }: { role: DashboardRole; childr
 
 async function AuthorizedDashboard({ role, children }: { role: DashboardRole; children: ReactNode }) {
   const user = await requireDashboardRole(role);
-  return <DashboardShell role={role} name={user.name} email={user.email}>{children}</DashboardShell>;
+  return <DashboardShell role={role} name={user.name} email={user.email} image={user.image}>{children}</DashboardShell>;
 }
