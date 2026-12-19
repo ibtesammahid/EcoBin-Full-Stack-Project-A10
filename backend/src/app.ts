@@ -15,6 +15,7 @@ import { pickupRouter } from "./routes/pickup.js";
 import { operatorRequestsRouter, trackingRouter } from "./routes/tracking.js";
 import { recyclingRouter } from "./routes/recycling.js";
 import { adminRequestsRouter } from "./routes/admin-requests.js";
+import { dashboardRouter } from "./routes/dashboard.js";
 
 export const app = express();
 
@@ -42,6 +43,7 @@ app.use("/api/requests", pickupRouter);
 app.use("/api/operator", recyclingRouter);
 app.use("/api/operator/requests", operatorRequestsRouter);
 app.use("/api/requests/my", trackingRouter);
+app.use("/api/dashboard", dashboardRouter);
 
 app.use((_request, response) => {
   response.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found." } });

@@ -1,3 +1,5 @@
-import { PaymentHistory } from "@/components/dashboard/payment-history";
+﻿import { CustomerOverview } from "@/components/dashboard/customer-overview";
 
-export default function Page() { return <PaymentHistory overview/>; }
+export default function Page() {
+  return <CustomerOverview />;
+}
