@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from "express";
+﻿import { Router, type RequestHandler } from "express";
 import { ObjectId, type Filter, type WithId } from "mongodb";
 import { authenticate, authenticatedUserId, requireRole, userIdFilter } from "../auth/jwt.js";
 import { cloudinaryImageUrl } from "../cloudinary.js";
@@ -25,6 +25,7 @@ type Runtime = Awaited<ReturnType<typeof connectDatabase>>;
 type RuntimeProvider = () => Promise<Runtime>;
 const liveRuntime: RuntimeProvider = connectDatabase;
 const resolvedStatuses: RequestStatus[] = ["COMPLETED", "REJECTED", "CANCELLED"];
+const collectedStages: RequestStatus[] = ["COLLECTED", "AWAITING_PAYMENT", "PAID", "COMPLETED"];
 
 function operatorFilter(id?: string): Filter<OperatorRecord> {
   const base = (id ? userIdFilter(id) : {}) as Filter<OperatorRecord>;
@@ -135,6 +136,46 @@ export function createAdminOperatorRouter(runtimeProvider: RuntimeProvider = liv
         return serializeOperator(record, assignedRequests, unresolvedRequests);
       }));
       response.set("Cache-Control", "no-store").json({ operators, page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get("/stats", async (_request, response, next) => {
+    try {
+      const runtime = await runtimeProvider();
+      const users = runtime.db.collection<OperatorRecord>("user");
+      const operators = await users.find(operatorFilter(), { projection: { name: 1, email: 1, isActive: 1 } }).sort({ name: 1 }).toArray();
+      const rows = await Promise.all(operators.map(async (op) => {
+        const operatorId = op._id.toString();
+        const [assigned, completed, collectedKgRows, recycledKgRows] = await Promise.all([
+          runtime.collections.collectionRequests.countDocuments({ operatorId }),
+          runtime.collections.collectionRequests.countDocuments({ operatorId, status: "COMPLETED" }),
+          runtime.collections.collectionRequests.aggregate<{ kg: number }>([
+            { $match: { operatorId, status: { $in: collectedStages } } },
+            { $unwind: "$items" },
+            { $match: { "items.actualWeight": { $type: "number" } } },
+            { $group: { _id: null, kg: { $sum: "$items.actualWeight" } } },
+          ]).toArray(),
+          runtime.collections.collectionRequests.aggregate<{ kg: number }>([
+            { $match: { operatorId } },
+            { $unwind: "$items" },
+            { $match: { "items.processingStatus": "PROCESSED", "items.recycling.recyclableWeight": { $type: "number" } } },
+            { $group: { _id: null, kg: { $sum: "$items.recycling.recyclableWeight" } } },
+          ]).toArray(),
+        ]);
+        return {
+          id: operatorId,
+          name: op.name,
+          email: op.email,
+          isActive: op.isActive,
+          assigned,
+          completed,
+          collectedKg: Math.round((collectedKgRows[0]?.kg ?? 0) * 1000) / 1000,
+          recycledKg: Math.round((recycledKgRows[0]?.kg ?? 0) * 1000) / 1000,
+        };
+      }));
+      response.set("Cache-Control", "no-store").json({ operators: rows });
     } catch (error) {
       next(error);
     }
@@ -420,3 +461,4 @@ export function createAdminOperatorRouter(runtimeProvider: RuntimeProvider = liv
 }
 
 export const adminOperatorRouter = createAdminOperatorRouter();
+

@@ -25,6 +25,7 @@ type Operator = {
   isActive: boolean; assignedRequests: number; unresolvedRequests: number; createdAt?: string;
 };
 type OperatorList = { operators: Operator[]; page: number; total: number; totalPages: number };
+type OperatorStats = { id: string; name: string; email: string; isActive: boolean; assigned: number; completed: number; collectedKg: number; recycledKg: number };
 type Assignment = { id: string; requestNumber: string; status: string; createdAt?: string };
 type AssignableRequest = { requestNumber: string; status: string; customerName: string; areaName: string; createdAt?: string };
 type Detail = { operator: Operator; assignments: Assignment[] };
@@ -67,6 +68,16 @@ export function OperatorManagement() {
   const [assignmentError, setAssignmentError] = useState("");
   const [deleteCandidate, setDeleteCandidate] = useState<Operator | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [stats, setStats] = useState<OperatorStats[] | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiFetch("/api/admin/operators/stats", { signal: controller.signal }).then(async (res) => {
+      const body = await res.json() as { operators?: OperatorStats[] };
+      if (res.ok && Array.isArray(body.operators) && !controller.signal.aborted) setStats(body.operators);
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [refresh]);
 
   const queryKey = JSON.stringify([page, pageSize, query, status, refresh]);
   const current = snapshot?.key === queryKey ? snapshot.value : null;
@@ -216,6 +227,15 @@ export function OperatorManagement() {
 
     {error && <ErrorMessage>{error}</ErrorMessage>}
     {notice && <p className="text-sm font-medium text-primary" role="status">{notice}</p>}
+
+    <div className="rounded-2xl border bg-card p-4 sm:p-5 space-y-3">
+      <div><h2 className="text-xl font-semibold">Operator performance</h2><p className="text-sm text-muted-foreground">Assigned/completed requests and actual collected/recycled kg per operator.</p></div>
+      {!stats ? <p className="text-sm text-muted-foreground" role="status">Loading operator stats?</p> : stats.length === 0 ? <EmptyState title="No operators yet" description="Operator stats will appear when operator accounts exist." /> : (
+        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="py-2 pr-3">Operator</th><th className="py-2 pr-3">Assigned</th><th className="py-2 pr-3">Completed</th><th className="py-2 pr-3">Collected kg</th><th className="py-2">Recycled kg</th></tr></thead><tbody>
+          {stats.map((row) => <tr key={row.id} className="border-b last:border-0"><td className="py-2 pr-3"><span className="font-medium">{row.name}</span><span className="block text-xs text-muted-foreground">{row.email}{row.isActive ? "" : " ? Inactive"}</span></td><td className="py-2 pr-3">{row.assigned}</td><td className="py-2 pr-3">{row.completed}</td><td className="py-2 pr-3">{row.collectedKg}</td><td className="py-2">{row.recycledKg}</td></tr>)}
+        </tbody></table></div>
+      )}
+    </div>
 
     <div className="rounded-2xl border bg-card p-2 sm:p-4">
       {loading ? <p className="p-8 text-center text-sm text-muted-foreground" role="status">Loading operators…</p> : operators.length ? <>
