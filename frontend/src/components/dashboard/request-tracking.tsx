@@ -1,6 +1,7 @@
 "use client";
 
 import { notificationStore } from "@/lib/notification-store";
+import { RecyclingProgress } from "@/components/shared/recycling-progress";
 import { PayButton, bdt } from "./payment-actions";
 import Link from "next/link";
 import { useEffect, useState, type ComponentProps } from "react";
@@ -32,7 +33,7 @@ interface Details extends Summary {
   schedule?: { confirmedDate: string; timeSlot: string };
   collection?: { proofImage?: string; notes?: string; collectedAt: string }; rejectionReason?: string; cancellationReason?: string;
   items: {categoryId: string; categoryName: string; estimatedWeight: number; actualWeight?: number; pricePerKg: number;
-    description?: string; processingStatus: string; recycling?: {recyclableWeight:number; nonRecyclableWeight:number; notes?:string; processedAt:string} }[];
+    description?: string; processingStatus: string; recycling?: {recyclableWeight:number; nonRecyclableWeight:number; recyclingCenterName?:string; notes?:string; processedAt:string} }[];
   statusHistory: {status: Status; changedAt:string; reason?:string}[];
 }
 const statuses: Status[] = ["REQUESTED","APPROVED","SCHEDULED","COLLECTED","AWAITING_PAYMENT","PAID","COMPLETED","REJECTED","CANCELLED"];
@@ -140,12 +141,13 @@ export function RequestDetails({id, workspace = "customer"}:{id:string; workspac
       {r.pickup.instructions && <p>Instructions: {r.pickup.instructions}</p>}
       {r.collection && <p>Collected {date(r.collection.collectedAt)} · {r.collection.notes}</p>}
       {r.collection?.proofImage && <a className="underline" href={r.collection.proofImage} target="_blank" rel="noreferrer">View collection proof</a>}
+      {["PAID","COMPLETED"].includes(r.status) && <section className="space-y-2"><h2 className="text-xl font-semibold">Recycling summary</h2><RecyclingProgress items={r.items}/></section>}
       <h2 className="text-xl font-semibold">Materials and fees</h2>
       {r.items.map(i=><article key={i.categoryId} className="rounded-xl border bg-card p-4">
         <h3 className="font-semibold">{i.categoryName}</h3><p>{money(i.pricePerKg)}/kg · Estimated {i.estimatedWeight} kg · Actual {i.actualWeight === undefined ? "pending" : i.actualWeight+" kg"}</p>
         {i.description && <p>{i.description}</p>}
         <p>Recycling: {i.recycling ? i.recycling.recyclableWeight+" kg recyclable, "+i.recycling.nonRecyclableWeight+" kg non-recyclable" : i.processingStatus.toLowerCase()}</p>
-        {i.recycling && <p>{date(i.recycling.processedAt)} · {i.recycling.notes}</p>}
+        {i.recycling && <p>{date(i.recycling.processedAt)} · {i.recycling.recyclingCenterName} {i.recycling.notes}</p>}
       </article>)}
       <p>Estimated fee: {money(r.estimatedFee)} · Final fee: {money(r.finalFee)}</p>
       {workspace === "customer" && r.status === "AWAITING_PAYMENT" && r.paymentStatus !== "PAID" && r.finalFee !== undefined && (

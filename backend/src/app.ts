@@ -13,6 +13,7 @@ import { notificationRouter } from "./routes/notifications.js";
 import { paymentsRouter } from "./routes/payments.js";
 import { pickupRouter } from "./routes/pickup.js";
 import { operatorRequestsRouter, trackingRouter } from "./routes/tracking.js";
+import { recyclingRouter } from "./routes/recycling.js";
 import { adminRequestsRouter } from "./routes/admin-requests.js";
 
 export const app = express();
@@ -38,6 +39,7 @@ app.use("/api/admin/requests", adminRequestsRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/payments", paymentsRouter);
 app.use("/api/requests", pickupRouter);
+app.use("/api/operator", recyclingRouter);
 app.use("/api/operator/requests", operatorRequestsRouter);
 app.use("/api/requests/my", trackingRouter);
 

@@ -106,6 +106,50 @@ test("admin review filters requests and transfers access and notifications atomi
       assert.equal(outcome.statusHistory.length,work.statusHistory.length+1);
       assert.equal(Boolean(outcome.collection),collection.ok);
     });
+
+    await t.test("sorting requires verified payment, exact grams and one save per assigned item", async () => {
+      const work = seedRequest({_id:undefined, requestNumber:"SORT-1", status:"PAID", paymentStatus:"PAID", operatorId:"next", verifiedTransactionId:"pi_sort"});
+      work.items[0].actualWeight=20;
+      work.items[1].actualWeight=0.301;
+      const {insertedId:id}=await collections.collectionRequests.insertOne(work);
+      const queue="/operator/recycling";
+      const path="/operator/requests/"+id;
+      const save=(index,body,user="next")=>call(path+"/recycling/"+work.items[index].categoryId,user,body);
+      const complete=()=>call(path+"/complete","next",{});
+      const split={recyclableWeight:15,nonRecyclableWeight:5};
+      assert.equal((await call(queue,"customer-1")).status,403);
+      assert.equal((await (await call(queue,"next")).json()).requests.length,0);
+      assert.equal((await save(0,split)).status,409);
+      await collections.payments.insertOne({requestId:id,customerId:work.customerId,transactionId:"attempt_sort",gatewayTransactionId:"pi_sort",status:"PAID",gatewayOutcome:"VERIFIED"});
+      await collections.collectionRequests.updateOne({_id:id},{$set:{paymentStatus:"UNPAID"}});
+      assert.equal((await save(0,split)).status,409);
+      assert.equal((await complete()).status,409);
+      await collections.collectionRequests.updateOne({_id:id},{$set:{paymentStatus:"PAID"}});
+      assert.equal((await (await call(queue,"next")).json()).requests[0]._id,String(id));
+      assert.equal((await (await call(queue,"previous")).json()).requests.length,0);
+      assert.equal((await save(0,split,"previous")).status,404);
+      assert.equal((await save(0,{...split,nonRecyclableWeight:6})).status,400);
+      assert.equal((await save(0,{recyclableWeight:15.0001,nonRecyclableWeight:4.9999})).status,400);
+      assert.equal((await save(0,{recyclableWeight:-1,nonRecyclableWeight:21})).status,400);
+      const {insertedId:center}=await collections.recyclingCenters.insertOne({name:"Sorting center",isActive:false});
+      const input={...split,recyclingCenterId:String(center),notes:"Clean paper"};
+      assert.equal((await save(0,input)).status,400);
+      await collections.recyclingCenters.updateOne({_id:center},{$set:{isActive:true}});
+      assert.deepEqual((await Promise.all([save(0,input),save(0,input)])).map(r=>r.status).sort(),[200,409]);
+      assert.equal((await complete()).status,409);
+      assert.equal((await save(1,{recyclableWeight:0.101,nonRecyclableWeight:0.2})).status,200);
+      assert.deepEqual((await Promise.all([complete(),complete()])).map(r=>r.status).sort(),[200,409]);
+      assert.equal((await (await call(queue,"next")).json()).requests.length,0);
+      for (const [url,user] of [["/requests/my/","customer-1"],["/admin/requests/","admin"]]) {
+        const saved=await (await call(url+id,user)).json();
+        assert.equal(saved.status,"COMPLETED");assert.equal(saved.paymentStatus,"PAID");
+        assert.equal(saved.items[0].recycling.recyclingCenterName,"Sorting center");
+        assert.equal(saved.items[0].recycling.recyclableWeight,15);
+        assert.equal(saved.items[1].recycling.nonRecyclableWeight,0.2);
+        assert.equal(saved.statusHistory.filter(h=>h.action==="COMPLETE").length,1);
+      }
+      assert.equal(await collections.notifications.countDocuments({requestId:id,userId:work.customerId,title:"Request completed"}),1);
+    });
   } finally {
     await Promise.all([server,keys].map(s=>new Promise(resolve=>s.close(resolve))));
     await db.dropDatabase();

@@ -70,7 +70,8 @@ export interface RequestItem extends CategorySnapshot {
   recycling?: {
     recyclableWeight: number;
     nonRecyclableWeight: number;
-    recyclingCenterId: ObjectId;
+    recyclingCenterId?: ObjectId;
+    recyclingCenterName?: string;
     notes?: string;
     processedAt: Date;
   };

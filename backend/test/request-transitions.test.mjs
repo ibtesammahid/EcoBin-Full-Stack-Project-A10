@@ -74,6 +74,8 @@ test("the full chain keeps statuses, payment and item processing separate", asyn
   assert.equal(paid.verifiedTransactionId, "TX-1001");
   assert(paid.items.every(item => item.processingStatus === "PENDING"));
 
+  await failure(transition("COMPLETE", operator), "INVALID_STATE");
+  fixture.request.items.forEach(item => { item.processingStatus = "PROCESSED"; });
   const completed = await transition("COMPLETE", operator);
   assert.equal(completed.status, "COMPLETED");
   assert.equal(completed.paymentStatus, "PAID");

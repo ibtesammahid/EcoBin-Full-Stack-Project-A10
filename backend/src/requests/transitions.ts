@@ -239,7 +239,13 @@ function buildUpdate(
     set.paidAt = now;
     if (input.transactionId !== undefined) set.verifiedTransactionId = input.transactionId;
   }
-  if (action === "COMPLETE") set.completedAt = now;
+  if (action === "COMPLETE") {
+    if (current.paymentStatus !== "PAID" || !current.verifiedTransactionId || !current.items.length ||
+        current.items.some(item => item.processingStatus !== "PROCESSED")) {
+      throw new HttpError(409, "INVALID_STATE", "Verified payment and processing of every item are required.");
+    }
+    set.completedAt = now;
+  }
 
   return { set, unset, history };
 }
