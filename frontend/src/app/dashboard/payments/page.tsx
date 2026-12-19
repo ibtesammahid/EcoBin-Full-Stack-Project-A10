@@ -1,5 +1,3 @@
-import { DashboardSection } from "@/components/dashboard/dashboard-section";
+import { PaymentHistory } from "@/components/dashboard/payment-history";
 
-export default function CustomerPaymentsPage() {
-  return <DashboardSection title="Payments" description="Review payment details associated with your collections." emptyMessage="Payment records will appear here when available." />;
-}
+export default function Page() { return <PaymentHistory/>; }

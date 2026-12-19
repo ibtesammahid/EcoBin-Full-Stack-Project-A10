@@ -51,6 +51,11 @@ async function openDatabase() {
     await collectionRequests.createIndexes(requestIndexSpecs);
     await payments.createIndexes([
       { key: { transactionId: 1 }, unique: true },
+      { key: { checkoutSessionId: 1 }, unique: true, partialFilterExpression: { checkoutSessionId: { $type: "string" } } },
+      { key: { gatewayTransactionId: 1 }, unique: true, partialFilterExpression: { gatewayTransactionId: { $type: "string" } } },
+      { key: { requestId: 1, status: 1 }, unique: true, name: "one_pending_attempt", partialFilterExpression: { status: "PENDING" } },
+      { key: { requestId: 1 }, unique: true, name: "one_paid_payment", partialFilterExpression: { status: "PAID" } },
+      { key: { status: 1, checkedAt: 1 } },
       { key: { requestId: 1, createdAt: -1 } },
       { key: { customerId: 1, createdAt: -1 } },
     ]);

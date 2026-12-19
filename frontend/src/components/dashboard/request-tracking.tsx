@@ -1,5 +1,7 @@
 "use client";
 
+import { notificationStore } from "@/lib/notification-store";
+import { PayButton, bdt } from "./payment-actions";
 import Link from "next/link";
 import { useEffect, useState, type ComponentProps } from "react";
 import { PaymentBadge, StatusBadge } from "@/components/shared/status-badge";
@@ -34,7 +36,7 @@ interface Details extends Summary {
   statusHistory: {status: Status; changedAt:string; reason?:string}[];
 }
 const statuses: Status[] = ["REQUESTED","APPROVED","SCHEDULED","COLLECTED","AWAITING_PAYMENT","PAID","COMPLETED","REJECTED","CANCELLED"];
-const money = (amount?: number) => amount === undefined ? "Pending" : "$" + amount.toFixed(2);
+const money = (amount?: number) => amount === undefined ? "Pending" : bdt(amount);
 const date = (value: string) => new Date(value).toLocaleString();
 
 function useTracking<T>(path: string, revision = 0): { data?: T; error?: string } {
@@ -47,7 +49,10 @@ function useTracking<T>(path: string, revision = 0): { data?: T; error?: string 
         const res = await apiFetch(path, { signal: controller.signal, cache:"no-store" });
         const body = await res.json();
         if (!res.ok) throw new Error(body.error?.message || "Could not load requests.");
-        if (!controller.signal.aborted) setResult({key,data:body});
+        if (!controller.signal.aborted) {
+          setResult({key,data:body});
+          if (body.paymentStatus === "PAID") void notificationStore.refresh();
+        }
       } catch (e) {
         if (!controller.signal.aborted) setResult({key,error:e instanceof Error ? e.message : "Could not load requests."});
       }
@@ -108,6 +113,12 @@ export function RequestDetails({id, workspace = "customer"}:{id:string; workspac
   const [busy,setBusy] = useState(false);
   const [problem,setProblem] = useState("");
   const {data:r,error} = useTracking<Details>(path,revision);
+  useEffect(()=>{
+    const reload=()=>refresh(n=>n+1);
+    window.addEventListener("ecobin-payment",reload);
+    window.addEventListener("pageshow",reload);
+    return ()=>{window.removeEventListener("ecobin-payment",reload);window.removeEventListener("pageshow",reload);};
+  },[]);
   async function cancel() {
     setBusy(true);setProblem("");
     try {
@@ -137,11 +148,11 @@ export function RequestDetails({id, workspace = "customer"}:{id:string; workspac
         {i.recycling && <p>{date(i.recycling.processedAt)} · {i.recycling.notes}</p>}
       </article>)}
       <p>Estimated fee: {money(r.estimatedFee)} · Final fee: {money(r.finalFee)}</p>
-      {workspace === "customer" && r.status === "AWAITING_PAYMENT" && r.paymentStatus === "UNPAID" && r.finalFee !== undefined && (
+      {workspace === "customer" && r.status === "AWAITING_PAYMENT" && r.paymentStatus !== "PAID" && r.finalFee !== undefined && (
         <div className="rounded-xl border bg-card p-4 space-y-2">
           <p className="font-medium">Final fee ready: {money(r.finalFee)}</p>
           <p className="text-sm text-muted-foreground">Payment is collected at checkout. Your request stays unpaid until payment is verified.</p>
-          <Button disabled title="Checkout is enabled in the payments module.">Pay now</Button>
+          <PayButton requestId={r._id} label={r.paymentStatus === "PENDING" ? "Resume checkout" : "Pay now"}/>
         </div>
       )}
       {r.rejectionReason && <p>Rejection reason: {r.rejectionReason}</p>}

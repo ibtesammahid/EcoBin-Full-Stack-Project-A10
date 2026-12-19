@@ -132,6 +132,11 @@ export interface Payment extends Timestamps {
   customerId: UserId;
   transactionId: string;
   gatewayTransactionId?: string;
+  checkoutSessionId?: string;
+  requestNumber?: string;
+  amountMinor?: number;
+  checkoutOrigin?: string;
+  checkedAt?: Date;
   amount: number;
   currency: string;
   paymentMethod?: string;

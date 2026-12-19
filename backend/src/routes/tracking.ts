@@ -1,3 +1,4 @@
+import { checkout } from "../payments/checkout.js";
 import { Router } from "express";
 import type { Filter } from "mongodb";
 import { authenticate, authenticatedUserId, requireRole, userIdFilter } from "../auth/jwt.js";
@@ -35,6 +36,7 @@ function scopedRequests(role: "CUSTOMER" | "OPERATOR") {
   });
   router.get("/:id", async (req, res) => {
     const id = businessId(req.params.id, "id");
+    if (role === "CUSTOMER") await checkout.sweep({requestId:id,customerId:authenticatedUserId(req)},1);
     const { collections, users } = await liveRequestContext();
     const record = await collections.collectionRequests.findOne({ _id: id, [ownerField]: authenticatedUserId(req) });
     if (!record) throw new HttpError(404, "NOT_FOUND", "Request not found.");

@@ -1,3 +1,4 @@
+import { checkout } from "./payments/checkout.js";
 import { app } from "./app.js";
 import { connectDatabase } from "./db.js";
 
@@ -18,7 +19,18 @@ async function start() {
     process.exitCode = 1;
     await client.close();
   });
+  // Process-private scheduler. Identical work on another replica settles idempotently.
+  let running = false;
+  const timer = setInterval(async () => {
+    if (running || !process.env.STRIPE_SECRET_KEY) return;
+    running = true;
+    try { await checkout.sweep({}, 25); }
+    catch { console.error("Payment reconciliation will retry on the next pass."); }
+    finally { running = false; }
+  }, 60000);
+  timer.unref();
   const shutdown = () => {
+    clearInterval(timer);
     server.close(() => { void client.close(); });
   };
   process.once("SIGINT", shutdown);
