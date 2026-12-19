@@ -22,6 +22,22 @@ test("prices two distinct categories and rejects stale categories, duplicate ite
   assert.throws(() => parsePickup({ ...body, items: [{ ...body.items[0], pricePerKg: 0 }] }));
 });
 
+test("optional pickup photos must belong to the configured Cloudinary account", () => {
+  const original = process.env.CLOUDINARY_CLOUD_NAME;
+  process.env.CLOUDINARY_CLOUD_NAME = "pickup-fixture";
+  const parseImage = image => parsePickup({ ...body, items: [{ ...body.items[0], image }] }).items[0].image;
+  try {
+    const image = "https://res.cloudinary.com/pickup-fixture/image/upload/v1/waste.png";
+    assert.equal(parseImage(image), image);
+    assert.equal(parseImage(""), undefined);
+    assert.throws(() => parseImage(image.replace("pickup-fixture", "other-cloud")));
+    assert.throws(() => parseImage("https://example.test/photo.png"));
+  } finally {
+    if (original === undefined) delete process.env.CLOUDINARY_CLOUD_NAME;
+    else process.env.CLOUDINARY_CLOUD_NAME = original;
+  }
+});
+
 test("pickup creation is atomic, snapshots prices and rechecks the area", { skip: !process.env.PICKUP_TEST_MONGODB_URI }, async () => {
   Object.assign(process.env, { NODE_ENV: "test", MONGODB_URI: process.env.PICKUP_TEST_MONGODB_URI, MONGODB_DB_DEV: "pickup_test_" + randomUUID() });
   const { db, client, collections } = await connectDatabase();

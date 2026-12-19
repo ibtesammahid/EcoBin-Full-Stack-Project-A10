@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Router } from "express";
+import { cloudinaryImageUrl } from "../cloudinary.js";
 import { MongoServerError, type ObjectId } from "mongodb";
 import { authenticate, authenticatedUserId, requireRole, userIdFilter } from "../auth/jwt.js";
 import { connectDatabase } from "../db.js";
@@ -24,7 +25,7 @@ export function parsePickup(input: unknown) {
     const estimatedWeight = item.estimatedWeight;
     if (typeof estimatedWeight !== "number" || !Number.isFinite(estimatedWeight) || estimatedWeight <= 0) throw new InputError("estimatedWeight", "Weight must be positive.");
     const image = text(item.image, "image");
-    if (image && !/^https:\/\/i\.ibb\.co\/[\w./%-]+$/i.test(image)) throw new InputError("image", "Enter a direct HTTPS ImgBB image URL.");
+    if (image && !cloudinaryImageUrl(image)) throw new InputError("image", "Choose a waste image uploaded to Cloudinary.");
     return { categoryId, estimatedWeight, description: text(item.description, "description"), ...(image && { image }) };
   });
   if (new Set(items.map(item => String(item.categoryId))).size !== items.length) throw new InputError("items", "Choose each category once.");

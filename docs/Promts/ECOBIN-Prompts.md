@@ -38,7 +38,7 @@ Open the project root containing frontend/ and backend/. Send only the current m
 ```text
 ECOBIN · 01 — Project setup
 
-Set up only this module in ECOBIN/. Preserve existing work. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Set up only this module in ECOBIN/. Preserve existing work. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Create missing parts of two independent npm/Git projects. frontend/ on 3000 uses Next.js App Router, src/, TypeScript, Tailwind, shadcn/ui, Lucide, Motion, React Hook Form and fetch. backend/ on 5000 uses Express, TypeScript, tsx, cors, dotenv and native mongodb. Separate app.ts and server.ts. Enable JSON and CLIENT_URL CORS with Authorization.
 - Add dev, lint, typecheck, build and start scripts, gitignores and .env.example files for PORT, CLIENT_URL and NEXT_PUBLIC_API_URL. Prepare separate GitHub remotes if supplied.
@@ -54,7 +54,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 02 — Design system and reusable components
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - In frontend/, define responsive Tailwind/shadcn tokens for typography, spacing, focus, image ratios and equal cards. Use #166534 primary, #10B981 secondary, #A3E635 accent, #F5F9F6 background, #102A22 headings and #64748B body. Create an accessible ECOBIN logo.
 - Set up shadcn form controls, calendar, cards, badges, avatar, dialogs, dropdown, sheet, sidebar, accordion, tabs, table, pagination, skeleton and progress. Build shared Container, SectionHeading, PageHeading, StatCard, StatusBadge, PaymentBadge, EmptyState, ErrorMessage, LoadingButton, ConfirmDialog, SearchInput and DataTable.
@@ -70,7 +70,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 03 — Database and backend architecture
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Connect backend/ to Atlas via MONGODB_URI before listening. Reuse one native MongoClient per process. Use separate dev/production databases and consistent Better Auth user IDs. Define typed collections and indexes for categories, areas, recyclingCenters, collectionRequests, payments and notifications. Leave identity collections to Better Auth.
 - Roles CUSTOMER/OPERATOR/ADMIN. Requests REQUESTED/APPROVED/SCHEDULED/COLLECTED/AWAITING_PAYMENT/PAID/COMPLETED/REJECTED/CANCELLED. Payments UNPAID/PENDING/PAID/FAILED. Processing PENDING/PROCESSED.
@@ -86,7 +86,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 04 — Better Auth and account creation
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - In frontend/, configure Better Auth with MongoDB adapter, API handler, client, sessions, Google OAuth and JWT issuance. Build responsive /register and /login with React Hook Form, server validation, password toggle, loading and inline errors.
 - Register full name, unique email, phone, password and confirmation. Collect missing Google phone on first use. Default every public signup to active CUSTOMER server-side. Block public role/isActive edits and inactive sign-ins. Let Better Auth manage credentials.
@@ -102,7 +102,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 05 — JWT verification and role protection
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Use Better Auth JWTs as the sole user credential for private Express APIs. Build a shared fetch client sending Authorization: Bearer <token>. Handle expiry without retry loops. Verify signature, trusted JWKS, issuer, audience and expiry with jose. Resolve active user and current role from MongoDB. Enforce ownership or assignment in DB filters.
 - Protect Next.js dashboard layouts server-side. Guests go to /login. Route CUSTOMER to /dashboard, OPERATOR to /operator/dashboard and ADMIN to /admin/dashboard. Preserve sessions on refresh.
@@ -118,7 +118,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 06 — Navigation and dashboard layouts
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Build responsive public and dashboard layouts. Navbar includes ECOBIN logo, Home, About Us, Services, Categories and mobile menu. Guests see Login/Register. Signed-in users see role-aware Dashboard, avatar, Profile and Logout.
 - Footer includes brand, description, quick links, active categories when available, contact, email, phone, socials, privacy, terms and copyright. Flag missing contact data.
@@ -135,9 +135,9 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 07 — Image uploads and profiles
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
-- Implement JWT-protected POST /api/uploads/image. Send raw file bytes to Express, limit size and validate image signatures and MIME. Forward valid files to ImgBB using fetch and FormData with server-only IMGBB_API_KEY. Store returned image URLs. Reject failed uploads.
+- Implement JWT-protected POST /api/uploads/image. Send raw file bytes to Express, limit size and validate image signatures and MIME. Forward valid files to Cloudinary using fetch and FormData with server-only CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET. Store returned image URLs. Reject failed uploads.
 - Build ImageUploader with preview, validation, loading and retry. Require category images only. Support optional avatars, waste images and collection proof.
 - Connect role profile pages to GET/PATCH /api/users/me. Allow only name, phone and avatar changes. Refresh navbar and session data. Test invalid files, role/email tampering and persistence after reload.
 
@@ -151,9 +151,9 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 08 — Waste category management
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
-- Build Admin-only /admin/categories and /api/admin/categories CRUD with /:id details. Validate name, description, required ImgBB image, accepted examples, nonnegative price/kg and active flag on both sides.
+- Build Admin-only /admin/categories and /api/admin/categories CRUD with /:id details. Validate name, description, required Cloudinary image, accepted examples, nonnegative price/kg and active flag on both sides.
 - Add paginated search, details, create/edit dialogs, image replacement, activation and deletion confirmation. Delete unused categories only. Deactivate referenced ones and preserve historical snapshots.
 - Expose active-only GET /api/categories and /api/categories/:id. Test inactive detail access, invalid pricing, non-Admin writes and referenced deletion.
 
@@ -167,7 +167,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 09 — Service areas
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Build JWT Admin-only /admin/areas and /api/admin/areas CRUD with /:id. Validate area name, city/district, short description and active flag. Support list, details, editing, activation and confirmed deletion of unused areas only.
 - Expose active-only GET /api/areas. Preserve referenced areas and historical pickup addresses. Test that deactivation removes a choice and Customer writes fail.
@@ -182,7 +182,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 10 — Operator accounts
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Implement JWT Admin-only /admin/operators and /api/admin/operators CRUD with /:id. Create OPERATOR through trusted Better Auth server logic using full name, unique email, phone, temporary password and optional avatar. Never log passwords or replace the Admin session.
 - List, inspect, edit and toggle accounts. Include assignment and statistics panels backed by real data when available. Block deactivation with unresolved work. Disable access and new assignments when inactive. Delete only unused accounts through auth-aware cleanup.
@@ -198,7 +198,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 11 — Recycling center directory
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Add JWT Admin-only /admin/recycling-centers. Implement GET/POST /api/admin/recycling-centers and PATCH /api/admin/recycling-centers/:id. Validate name, address and active flag. Support list, create, edit and activation.
 - Expose active choices to Operators via GET /api/recycling-centers. Preserve historical references. Test that inactive centers disappear and Operators cannot edit centers. Skip external integration.
@@ -213,7 +213,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 12 — Public website
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Build responsive public /, /about, /services, /waste-categories, /privacy-policy and /terms. Use existing layout, accessible images and subtle Motion. Home needs banner, two CTAs, dynamic category cards with Learn More, benefits, illustrated process, recycling education, active areas and FAQ.
 - Explain request, approval, pickup, payment and recycling. About covers mission and impact. Use one active category API for footer, services and categories. Show images, descriptions, accepted examples, prices/kg, details modal and pickup links. No separate service data.
@@ -229,7 +229,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 13 — Request architecture and notifications
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Define typed MongoDB request items, saved category/price and Customer/area snapshots, preferred/confirmed schedules, assignment, actual weights, proof, fees, history with actor/time and per-item recycling. Index request number uniquely.
 - Guard transitions atomically by role, owner/assignment and expected state. REQUESTED → APPROVED → SCHEDULED → COLLECTED → AWAITING_PAYMENT → PAID → COMPLETED. Allow Admin rejection and Customer-owner/Admin cancellation only in first three states. Keep payment and processing separate.
@@ -245,9 +245,9 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 14 — Customer pickup form
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
-- Build Customer-only /dashboard/request-pickup with persistent step values. Select distinct active categories, enter positive estimated kg per item with optional notes/ImgBB image, then address, active area, future date, slot and optional instructions. Review quantities, unit prices, subtotals, total and pickup details before submission.
+- Build Customer-only /dashboard/request-pickup with persistent step values. Select distinct active categories, enter positive estimated kg per item with optional notes/Cloudinary image, then address, active area, future date, slot and optional instructions. Review quantities, unit prices, subtotals, total and pickup details before submission.
 - POST /api/requests derives Customer from JWT. Revalidate fields, reload active prices/area, compute estimate, save snapshots, unique number and history. Initialize REQUESTED, UNPAID and PENDING per item. Notify Admin and show confirmation.
 - Prevent double submits. Test two categories, stale choices, forged prices and later price edits.
 
@@ -261,7 +261,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 15 — Customer request tracking
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Build Customer /dashboard/requests and /dashboard/requests/[id] with JWT owner-scoped GET /api/requests/my and /:id. Search by number, filter status, sort date and paginate. Show status/payment badges.
 - Details include number, categories, estimated/actual kg, address, preferred/confirmed schedule, Operator, both fees, notes, rejection reason, timeline and recycling summary.
@@ -277,7 +277,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 16 — Admin request review and assignment
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Build Admin-only /admin/requests with JWT GET /api/admin/requests and /:id. Search number or Customer name, filter request/payment states, sort, paginate and review details.
 - Under /api/admin/requests/:id implement PATCH actions. approve atomically assigns active Operator and moves REQUESTED to APPROVED. reject requires saved reason. cancel and reject only before collection in REQUESTED/APPROVED/SCHEDULED. reassign only APPROVED/SCHEDULED to active staff, clear schedule and return to APPROVED.
@@ -293,10 +293,10 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 17 — Operator scheduling and collection
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Build /operator/requests and /operator/requests/[id]. Scope GET /api/operator/requests and /:id plus all changes to the active JWT-assigned Operator. Show number, Customer, address, preference, instructions, categories, estimates and status.
-- PATCH /api/operator/requests/:id/schedule confirms valid future date/slot, APPROVED → SCHEDULED. PATCH sibling /collect saves actual kg per item, optional ImgBB proof and notes, server collection time, SCHEDULED → COLLECTED.
+- PATCH /api/operator/requests/:id/schedule confirms valid future date/slot, APPROVED → SCHEDULED. PATCH sibling /collect saves actual kg per item, optional Cloudinary proof and notes, server collection time, SCHEDULED → COLLECTED.
 - Reject unknown, repeated, missing or invalid quantities. Guard status atomically. Log and notify Customer. Test reassignment, duplicate collection and cancellation races.
 
 Run relevant checks. Report changes, results and blockers briefly. Skip code dumps.
@@ -309,7 +309,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 18 — Final fee calculation
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - On collection, calculate and save finalFee in Express as sum(actual kg × saved price/kg). Use precise units and consistent BDT rounding. Preserve estimate. Display read-only Operator breakdown and Customer total.
 - JWT assigned Operator PATCH /api/operator/requests/:id/confirm-fee must use stored data only. Reject price/total overrides and repeat confirmation. Move COLLECTED → AWAITING_PAYMENT, retain UNPAID, log and notify Customer. Show Pay Now when checkout is available.
@@ -325,7 +325,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 19 — Gateway integration and payment history
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Integrate SSLCommerz sandbox in Express. JWT Customer POST /api/payments/initiate checks ownership and AWAITING_PAYMENT. Use stored BDT fee, unique attempt ID, one active session, PENDING and gateway redirect.
 - Handle gateway POST success, fail, cancel and ipn under /api/payments. Verify server-side against gateway, matching order, transaction, amount and currency. Never trust browser redirects. Atomically persist transaction and set both statuses PAID once. Enforce unique transaction IDs and one success per request. Ignore stale callbacks. Notify Customer and Operator.
@@ -342,7 +342,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 20 — Sorting and recycling
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Build /operator/recycling with GET /api/operator/recycling for JWT-assigned, verified PAID work. Show items and progress. PATCH /api/operator/requests/:id/recycling/:itemId accepts recyclable kg, non-recyclable kg, optional active center and notes.
 - Validate nonnegative weights in integer grams summing exactly to stored actual weight. Mark each item PENDING → PROCESSED once. Show summaries to Admin and owning Customer.
@@ -358,7 +358,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 21 — Customer overview
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Connect /dashboard to JWT Customer GET /api/dashboard/customer. Scope every MongoDB query to the verified Customer. Count total, REQUESTED, SCHEDULED and COMPLETED. Sum actual collected kg across collected and later stages and verified successful payments once.
 - Show six cards, recent requests, status overview, pickup link, payment reminders and loading/error/empty states. Use Recharts for status distribution. Verify two Customers see independent totals including completed payments.
@@ -373,7 +373,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 22 — Operator overview
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Build /operator/dashboard and JWT GET /api/dashboard/operator. Restrict all aggregations to the current Operator. Count assigned total, new APPROVED, SCHEDULED, collected including later stages, and COMPLETED. Label overlapping metrics.
 - Use Recharts for collection counts over time, category share by actual kg and collected weight trend. Include upcoming pickups, new assignments and pending recycling. Test empty data and reassignment between two Operators.
@@ -388,7 +388,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 23 — Admin overview and MongoDB aggregation
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Build Admin-only /admin/dashboard and JWT GET /api/dashboard/admin plus /api/dashboard/admin/analytics. Aggregate real MongoDB records. Show Customers, Operators, total requests, REQUESTED, SCHEDULED, COMPLETED, actual kg, recycled kg and verified revenue.
 - Use Recharts for monthly requests, collected kg, revenue, category kg, recycled vs non-recycled kg and request status. Include area totals, recycling center performance and per-Operator stats on /admin/operators.
@@ -404,7 +404,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 24 — Waste management chatbot
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Create a responsive Customer chatbot and JWT POST /api/ai/chat in Express. Use server-only GEMINI_API_KEY, bounded history, input validation, usage limits and graceful provider errors.
 - Ground accepted items in active categories. Explain recycling for plastic, paper, metal and glass, suggest categories, guide pickup and collection steps, answer general questions and offer reduction tips. Treat user messages as untrusted. Never invent platform facts or access private records.
@@ -420,7 +420,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 25 — Search, sorting, filtering and pagination
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Use native MongoDB and manual validation. Enforce JWT roles on private Express routes. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Standardize Admin categories, areas, Operators and requests, Operator requests/recycling, Customer requests/payments. Use existing fetch and shared table controls. Keep JWT ownership filters in data and count queries.
 - Implement server-side search, relevant status/payment filters, allowlisted stable sorting with ID tie-breaker, bounded page/limit and indexes. Return data and meta {page,limit,total,totalPages}. Preserve existing consumers.
@@ -436,7 +436,7 @@ Run relevant checks. Report changes, results and blockers briefly. Skip code dum
 ```text
 ECOBIN · 26 — Loading states, errors and responsive design
 
-Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Avoid Mongoose, Zod, TanStack, Multer, Cloudinary and Sonner.
+Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work. Avoid Mongoose, Zod, TanStack, Multer and Sonner.
 
 - Audit all ECOBIN public, auth and dashboard pages. Add loading feedback for startup, sessions, data, forms, uploads, checkout and AI. Prevent repeat submits. Add retry, empty and inline feedback, destructive confirmations and custom 404, 500, unauthorized and access-denied views.
 - Check sidebar, forms, tables, dialogs and charts at 320, 375, 425, 768, 1024, 1440 and 1920 px. Fix overflow, contrast, keyboard focus, spacing, typography, equal cards, image ratios and reduced motion. Remove placeholders and use the current X logo if applicable.
@@ -470,7 +470,7 @@ ECOBIN · 28 — Deployment and documentation
 
 Implement only this module in frontend/ and/or backend/. Reuse existing TypeScript and preserve unrelated work.
 
-- Prepare ECOBIN frontend/ for Vercel and backend/ for Render or configured Vercel. Run lint, typecheck and builds. Remove debug logs. Check ignored secrets and .env.example coverage for URLs, Atlas, Better Auth, Google, JWKS/issuer/audience, ImgBB, SSLCommerz sandbox and Gemini.
+- Prepare ECOBIN frontend/ for Vercel and backend/ for Render or configured Vercel. Run lint, typecheck and builds. Remove debug logs. Check ignored secrets and .env.example coverage for URLs, Atlas, Better Auth, Google, JWKS/issuer/audience, Cloudinary, SSLCommerz sandbox and Gemini.
 - Configure production CORS, trusted origins, OAuth redirects and public gateway callbacks. Deploy only to authorized targets. Without access, document exact remaining steps.
 - Write README with live/repo links when known, roles, features, stack, setup, workflow, tests and available screenshots. Verify deployed health, auth refresh/logout, all dashboards, uploads, sandbox checkout, AI and complete pickup where available. Report verified URLs and blockers.
 

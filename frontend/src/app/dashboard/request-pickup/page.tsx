@@ -6,6 +6,7 @@ import { parseActiveAreas, parsePublicCategories, type PublicCategory, type Publ
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ErrorMessage } from "@/components/shared/feedback";
+import { ImageUploader } from "@/components/shared/image-uploader";
 
 async function catalog<T>(path: string, parse: (payload: unknown) => { items: T[]; error: string | null }, signal: AbortSignal) {
   const rows: T[] = [];
@@ -54,9 +55,8 @@ export default function RequestPickupPage() {
     if (locked.current) return;
     setError("");
     if (!items.length) { setError("Select at least one material."); return; }
-    if (step === 1 && items.some(i => !Number.isFinite(Number(i.weight)) || Number(i.weight) <= 0 ||
-      (i.image && !/^https:\/\/i\.ibb\.co\/[\w./%-]+$/i.test(i.image)))) {
-      setError("Enter a positive weight and a valid ImgBB image link for each supplied image."); return;
+    if (step === 1 && items.some(i => !Number.isFinite(Number(i.weight)) || Number(i.weight) <= 0)) {
+      setError("Enter a positive weight for each selected material."); return;
     }
     if (step >= 2 && (!area || !pickup.address.trim() || pickup.preferredDate <= new Date().toISOString().slice(0,10))) {
       setError("Choose an active area, enter an address and select a future date."); return;
@@ -85,7 +85,7 @@ export default function RequestPickupPage() {
       {step === 1 && selected.map(i => <fieldset key={i.categoryId} className="grid gap-3"><legend className="font-semibold">{i.category.name}</legend>
         <label>Estimated kg<Input type="number" required min="0" step="any" value={i.weight} onChange={e => edit(i.categoryId,{weight:e.target.value})} /></label>
         <label>Notes (optional)<Input maxLength={1000} value={i.description} onChange={e => edit(i.categoryId,{description:e.target.value})} /></label>
-        <label>ImgBB image URL (optional)<Input type="url" value={i.image} maxLength={1000} onChange={e => edit(i.categoryId,{image:e.target.value})} /></label>
+        <ImageUploader purpose="waste" value={i.image || null} onChange={url => edit(i.categoryId, { image: url ?? "" })} />
         <p>{money(i.category.pricePerKg)}/kg · Subtotal {money(subtotal(i))}</p>
       </fieldset>)}
       {step === 2 && <div className="grid gap-3">
