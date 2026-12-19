@@ -1,4 +1,4 @@
-import { MongoClient, type Db, type IndexDescription } from "mongodb";
+﻿import { MongoClient, type Collection, type Db, type Document, type IndexDescription } from "mongodb";
 import type { Area, Category, CollectionRequest, Notification, Payment, RecyclingCenter } from "./domain.js";
 
 export function databaseName(env: NodeJS.ProcessEnv) {
@@ -34,6 +34,27 @@ export function businessCollections(db: Db) {
   };
 }
 
+function sameKey(left: Record<string, unknown>, right: Record<string, unknown>) {
+  const a = Object.entries(left);
+  const b = Object.entries(right);
+  return a.length === b.length && a.every(([key, value], index) => b[index]?.[0] === key && b[index]?.[1] === value);
+}
+
+async function ensureIndexes<T extends Document>(collection: Collection<T>, specs: IndexDescription[]) {
+  const existing = await collection.indexes();
+  for (const spec of specs) {
+    const key = spec.key as Record<string, unknown>;
+    const match = existing.find((index) => sameKey(index.key as Record<string, unknown>, key));
+    if (match) {
+      if (spec.unique && !match.unique) {
+        throw new Error(`Index ${String(match.name)} on ${collection.collectionName} exists without the required unique constraint.`);
+      }
+      continue;
+    }
+    await collection.createIndex(spec.key, spec);
+  }
+}
+
 async function openDatabase() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is required.");
@@ -45,11 +66,11 @@ async function openDatabase() {
     await db.command({ ping: 1 });
     const collections = businessCollections(db);
     const { categories, areas, recyclingCenters, collectionRequests, payments, notifications } = collections;
-    await categories.createIndex({ isActive: 1, name: 1 });
-    await areas.createIndex({ isActive: 1, city: 1, name: 1 });
-    await recyclingCenters.createIndex({ isActive: 1, name: 1 });
-    await collectionRequests.createIndexes(requestIndexSpecs);
-    await payments.createIndexes([
+    await ensureIndexes(categories, [{ key: { isActive: 1, name: 1 } }]);
+    await ensureIndexes(areas, [{ key: { isActive: 1, city: 1, name: 1 } }]);
+    await ensureIndexes(recyclingCenters, [{ key: { isActive: 1, name: 1 } }]);
+    await ensureIndexes(collectionRequests, requestIndexSpecs);
+    await ensureIndexes(payments, [
       { key: { transactionId: 1 }, unique: true },
       { key: { checkoutSessionId: 1 }, unique: true, partialFilterExpression: { checkoutSessionId: { $type: "string" } } },
       { key: { gatewayTransactionId: 1 }, unique: true, partialFilterExpression: { gatewayTransactionId: { $type: "string" } } },
@@ -59,7 +80,7 @@ async function openDatabase() {
       { key: { requestId: 1, createdAt: -1 } },
       { key: { customerId: 1, createdAt: -1 } },
     ]);
-    await notifications.createIndexes(notificationIndexSpecs);
+    await ensureIndexes(notifications, notificationIndexSpecs);
     return { client, db, collections };
   } catch (error) {
     await client.close();
