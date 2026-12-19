@@ -1,5 +1,5 @@
-import { DashboardSection } from "@/components/dashboard/dashboard-section";
+import { TrackingList } from "@/components/dashboard/request-tracking";
 
-export default function OperatorRequestsPage() {
-  return <DashboardSection title="Assigned requests" description="Review collection requests assigned to your operator account." emptyMessage="No requests are assigned to you yet." />;
+export default function Page() {
+  return <TrackingList workspace="operator"/>;
 }

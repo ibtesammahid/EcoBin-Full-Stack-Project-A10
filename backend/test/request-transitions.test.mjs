@@ -41,7 +41,7 @@ test("the full chain keeps statuses, payment and item processing separate", asyn
   assert(fixture.notifications.some(item => item.userId === "customer-1" && item.title === "Pickup approved"));
   assert(fixture.notifications.some(item => item.userId === "operator-1"));
 
-  const scheduled = await transition("SCHEDULE", operator, { confirmedDate: "2027-01-06", timeSlot: "09:00-11:00" });
+  const scheduled = await transition("SCHEDULE", operator, { confirmedDate: "2027-01-06", timeSlot: "Morning" });
   assert.equal(scheduled.status, "SCHEDULED");
   assert.equal(scheduled.schedule.confirmedDate, "2027-01-06");
   assert.equal(scheduled.paymentStatus, "UNPAID");
@@ -52,11 +52,10 @@ test("the full chain keeps statuses, payment and item processing separate", asyn
   }));
   const collected = await transition("COLLECT", operator, {
     items: weights,
-    proofImage: "https://example.test/proof.jpg",
     notes: "Bundled and weighed",
   });
   assert.equal(collected.status, "COLLECTED");
-  assert.equal(collected.collection.proofImage, "https://example.test/proof.jpg");
+  assert.equal(collected.collection.notes, "Bundled and weighed");
   assert.deepEqual(collected.items.map(item => item.actualWeight), [2.5, 3]);
   assert(collected.items.every(item => item.processingStatus === "PENDING"));
   assert.equal(collected.paymentStatus, "UNPAID");

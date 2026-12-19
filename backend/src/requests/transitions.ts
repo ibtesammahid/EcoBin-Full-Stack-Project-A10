@@ -8,7 +8,8 @@ import type {
   UserId,
 } from "../domain.js";
 import { HttpError, InputError } from "../http/errors.js";
-import { businessId, objectFields } from "../http/validation.js";
+import { cloudinaryImageUrl } from "../cloudinary.js";
+import { businessId, enumValue, objectFields } from "../http/validation.js";
 import { activeRoleIds, createNotificationWriter } from "../notifications/notification-service.js";
 import type { RequestContext, RequestContextProvider, RequestActor } from "./context.js";
 
@@ -91,8 +92,8 @@ function futureDate(value: unknown) {
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
     throw new InputError("confirmedDate", "Choose a valid calendar date.");
   }
-  if (date < new Date().toISOString().slice(0, 10)) {
-    throw new InputError("confirmedDate", "Choose today or a future date.");
+  if (date <= new Date().toISOString().slice(0, 10)) {
+    throw new InputError("confirmedDate", "Choose a future date.");
   }
   return date;
 }
@@ -100,15 +101,8 @@ function futureDate(value: unknown) {
 function proofImage(value: unknown) {
   if (value === undefined) return undefined;
   const image = text(value, "proofImage", 1, 500);
-  let url: URL;
-  try {
-    url = new URL(image);
-  } catch {
-    throw new InputError("proofImage", "Supply a valid image URL.");
-  }
-  const local = url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  if (url.protocol !== "https:" && !local) throw new InputError("proofImage", "Supply a secure image URL.");
-  return url.toString();
+  if (!cloudinaryImageUrl(image)) throw new InputError("proofImage", "Choose an uploaded Cloudinary proof image.");
+  return image;
 }
 
 function weights(value: unknown, current: CollectionRequest | undefined): WeightUpdate[] {
@@ -119,6 +113,7 @@ function weights(value: unknown, current: CollectionRequest | undefined): Weight
   const seen = new Set<string>();
   return value.map(entry => {
     const fields = objectFields(entry, ["itemId", "categoryId", "actualWeight"]);
+    if ("itemId" in fields && "categoryId" in fields) throw new InputError("items", "Supply one identifier per item.");
     const rawId = "itemId" in fields ? fields.itemId : fields.categoryId;
     const categoryId = businessId(rawId, "itemId");
     const key = categoryId.toString();
@@ -128,8 +123,8 @@ function weights(value: unknown, current: CollectionRequest | undefined): Weight
       throw new InputError("items", "One or more items do not belong to this request.");
     }
     const actualWeight = fields.actualWeight;
-    if (typeof actualWeight !== "number" || !Number.isFinite(actualWeight) || actualWeight <= 0 || actualWeight > 10_000) {
-      throw new InputError("actualWeight", "Actual weight must be greater than zero and at most 10,000 kg.");
+    if (typeof actualWeight !== "number" || !Number.isFinite(actualWeight) || actualWeight < 0.001 || actualWeight > 10_000) {
+      throw new InputError("actualWeight", "Actual weight must be between 0.001 and 10,000 kg.");
     }
     return { categoryId, actualWeight: Math.round(actualWeight * 1000) / 1000 };
   });
@@ -153,7 +148,7 @@ export function validateTransitionInput(
   }
   if (action === "SCHEDULE") {
     input.confirmedDate = futureDate(fields.confirmedDate);
-    input.timeSlot = text(fields.timeSlot, "timeSlot", 2, 40);
+    input.timeSlot = enumValue(fields.timeSlot, "timeSlot", ["Morning", "Afternoon", "Evening"]);
   }
   if (action === "COLLECT") {
     input.items = weights(fields.items, current);

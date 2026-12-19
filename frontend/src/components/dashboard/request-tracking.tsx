@@ -3,11 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState, type ComponentProps } from "react";
 import { PaymentBadge, StatusBadge } from "@/components/shared/status-badge";
+import { OperatorPickupForm } from "@/components/operator/operator-pickup-form";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ErrorMessage } from "@/components/shared/feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api-client";
+
+type Workspace = "customer" | "admin" | "operator";
+const requestViews = {
+  customer: {api: "/api/requests/my", page: "/dashboard/requests", title: "My requests"},
+  admin: {api: "/api/admin/requests", page: "/admin/requests", title: "Request review"},
+  operator: {api: "/api/operator/requests", page: "/operator/requests", title: "Assigned requests"},
+};
 
 type Status = ComponentProps<typeof StatusBadge>["status"];
 interface Summary {
@@ -19,7 +27,7 @@ interface Details extends Summary {
   customerName: string; customerPhone: string; operatorName: string | null; operatorId?: string;
   pickup: { address: string; areaName: string; preferredDate: string; preferredTimeSlot: string; instructions?: string };
   schedule?: { confirmedDate: string; timeSlot: string };
-  collection?: { notes?: string; collectedAt: string }; rejectionReason?: string; cancellationReason?: string;
+  collection?: { proofImage?: string; notes?: string; collectedAt: string }; rejectionReason?: string; cancellationReason?: string;
   items: {categoryId: string; categoryName: string; estimatedWeight: number; actualWeight?: number; pricePerKg: number;
     description?: string; processingStatus: string; recycling?: {recyclableWeight:number; nonRecyclableWeight:number; notes?:string; processedAt:string} }[];
   statusHistory: {status: Status; changedAt:string; reason?:string}[];
@@ -55,7 +63,9 @@ function Badges({record}: {record: Summary}) {
 
 export function RequestList() { return <TrackingList/>; }
 
-export function TrackingList({admin = false}: {admin?: boolean}) {
+export function TrackingList({workspace = "customer"}: {workspace?: Workspace}) {
+  const admin = workspace === "admin";
+  const view = requestViews[workspace];
   const [paymentStatus,setPayment] = useState("");
   const [input,setInput] = useState("");
   const [query,setQuery] = useState("");
@@ -63,8 +73,8 @@ export function TrackingList({admin = false}: {admin?: boolean}) {
   const [sort,setSort] = useState("newest");
   const [page,setPage] = useState(1);
   const params = new URLSearchParams({q:query,sort,...(admin && paymentStatus && {paymentStatus}),page:String(page),...(status && {status})});
-  const {data,error} = useTracking<{requests:Summary[];total:number;pageSize:number}>((admin ? "/api/admin/requests?" : "/api/requests/my?") + params);
-  return <section className="space-y-5"><h1 className="text-page font-bold">{admin ? "Request review" : "My requests"}</h1>
+  const {data,error} = useTracking<{requests:Summary[];total:number;pageSize:number}>((view.api + "?") + params);
+  return <section className="space-y-5"><h1 className="text-page font-bold">{view.title}</h1>
     <form className="flex flex-wrap items-end gap-3" onSubmit={e=>{e.preventDefault();setQuery(input.trim());setPage(1);}}>
       <label>{admin ? "Request number or customer name" : "Request number"}<Input value={input} maxLength={100} onChange={e=>setInput(e.target.value)}/></label>
       <Button type="submit">Search</Button>
@@ -77,8 +87,8 @@ export function TrackingList({admin = false}: {admin?: boolean}) {
     {error ? <ErrorMessage>{error}</ErrorMessage> : !data ? <p role="status">Loading requests…</p> : <>
       {!data.requests.length && <p>No matching requests.</p>}
       {data.requests.map(r=><article key={r._id} className="space-y-2 rounded-xl border bg-card p-4">
-        <Link className="break-all font-semibold underline" href={(admin ? "/admin/requests/" : "/dashboard/requests/")+r._id}>{r.requestNumber}</Link>
-        {admin && <p>{r.customerName}</p>}<p>{date(r.createdAt)} · {r.items.map(i=>i.categoryName).join(", ")}</p>
+        <Link className="break-all font-semibold underline" href={view.page+"/"+r._id}>{r.requestNumber}</Link>
+        {workspace !== "customer" && <p>{r.customerName}</p>}<p>{date(r.createdAt)} · {r.items.map(i=>i.categoryName).join(", ")}</p>
         <Badges record={r}/><p>Estimated {money(r.estimatedFee)} · Final {money(r.finalFee)}</p>
       </article>)}
       <nav aria-label="Request pages" className="flex items-center gap-3">
@@ -90,8 +100,9 @@ export function TrackingList({admin = false}: {admin?: boolean}) {
   </section>;
 }
 
-export function RequestDetails({id, admin = false}:{id:string; admin?:boolean}) {
-  const path = (admin ? "/api/admin/requests/" : "/api/requests/my/")+encodeURIComponent(id);
+export function RequestDetails({id, workspace = "customer"}:{id:string; workspace?:Workspace}) {
+  const view = requestViews[workspace];
+  const path = view.api+"/"+encodeURIComponent(id);
   const [revision,refresh] = useState(0);
   const [busy,setBusy] = useState(false);
   const [problem,setProblem] = useState("");
@@ -105,7 +116,7 @@ export function RequestDetails({id, admin = false}:{id:string; admin?:boolean}) 
     finally {refresh(n=>n+1);setBusy(false);}
   }
   return <section className="max-w-3xl space-y-5">
-    <Link className="underline" href={admin ? "/admin/requests" : "/dashboard/requests"}>{admin ? "All requests" : "My requests"}</Link>
+    <Link className="underline" href={view.page}>{view.title}</Link>
     {problem && <ErrorMessage>{problem}</ErrorMessage>}
     {error ? <ErrorMessage>{error}</ErrorMessage> : !r ? <p role="status">Loading request…</p> : <>
       <h1 className="break-all text-section font-bold">{r.requestNumber}</h1><Badges record={r}/>
@@ -116,6 +127,7 @@ export function RequestDetails({id, admin = false}:{id:string; admin?:boolean}) 
       <p>Operator: {r.operatorName || r.operatorId || "Unassigned"}</p>
       {r.pickup.instructions && <p>Instructions: {r.pickup.instructions}</p>}
       {r.collection && <p>Collected {date(r.collection.collectedAt)} · {r.collection.notes}</p>}
+      {r.collection?.proofImage && <a className="underline" href={r.collection.proofImage} target="_blank" rel="noreferrer">View collection proof</a>}
       <h2 className="text-xl font-semibold">Materials and fees</h2>
       {r.items.map(i=><article key={i.categoryId} className="rounded-xl border bg-card p-4">
         <h3 className="font-semibold">{i.categoryName}</h3><p>{money(i.pricePerKg)}/kg · Estimated {i.estimatedWeight} kg · Actual {i.actualWeight === undefined ? "pending" : i.actualWeight+" kg"}</p>
@@ -127,7 +139,11 @@ export function RequestDetails({id, admin = false}:{id:string; admin?:boolean}) 
       {r.rejectionReason && <p>Rejection reason: {r.rejectionReason}</p>}
       {r.cancellationReason && <p>Cancellation reason: {r.cancellationReason}</p>}
       <h2 className="text-xl font-semibold">Status timeline</h2><ol className="space-y-2">{r.statusHistory.map((h,index)=><li key={index}><StatusBadge status={h.status}/> {date(h.changedAt)} {h.reason}</li>)}</ol>
-      {admin ? (["REQUESTED","APPROVED","SCHEDULED"].includes(r.status) && <ReviewActions record={r} path={path} onSaved={()=>refresh(n=>n+1)}/>) : busy ? <p role="status">Cancelling…</p> : ["REQUESTED","APPROVED","SCHEDULED"].includes(r.status) && <ConfirmDialog triggerLabel="Cancel request" title="Cancel this pickup?" description={"This will cancel pickup "+r.requestNumber+" and notify the collection team."} confirmLabel="Confirm cancellation" onConfirm={cancel}/>}
+      {workspace === "operator" && (r.status === "APPROVED" || r.status === "SCHEDULED") &&
+        <OperatorPickupForm path={path} scheduling={r.status === "APPROVED"} items={r.items} pickup={r.pickup}
+          onRefresh={message=>{setProblem(message);refresh(n=>n+1);}}/>}
+      {workspace === "admin" && (["REQUESTED","APPROVED","SCHEDULED"].includes(r.status) && <ReviewActions record={r} path={path} onSaved={()=>refresh(n=>n+1)}/>)}
+      {workspace === "customer" && (busy ? <p role="status">Cancelling…</p> : ["REQUESTED","APPROVED","SCHEDULED"].includes(r.status) && <ConfirmDialog triggerLabel="Cancel request" title="Cancel this pickup?" description={"This will cancel pickup "+r.requestNumber+" and notify the collection team."} confirmLabel="Confirm cancellation" onConfirm={cancel}/>)}
     </>}
   </section>;
 }

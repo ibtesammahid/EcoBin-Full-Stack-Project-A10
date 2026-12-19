@@ -11,7 +11,7 @@ import { uploadRouter } from "./routes/uploads.js";
 import { profileRouter } from "./routes/profile.js";
 import { notificationRouter } from "./routes/notifications.js";
 import { pickupRouter } from "./routes/pickup.js";
-import { trackingRouter } from "./routes/tracking.js";
+import { operatorRequestsRouter, trackingRouter } from "./routes/tracking.js";
 import { adminRequestsRouter } from "./routes/admin-requests.js";
 
 export const app = express();
@@ -36,6 +36,7 @@ app.use("/api/collection-requests", collectionRequestRouter);
 app.use("/api/admin/requests", adminRequestsRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/requests", pickupRouter);
+app.use("/api/operator/requests", operatorRequestsRouter);
 app.use("/api/requests/my", trackingRouter);
 
 app.use((_request, response) => {

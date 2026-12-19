@@ -5,5 +5,5 @@ import { RequestDetails } from "@/components/dashboard/request-tracking";
 
 export default function Page() {
   const { id } = useParams<{id:string}>();
-  return <RequestDetails admin key={id} id={id}/>;
+  return <RequestDetails workspace="admin" key={id} id={id}/>;
 }
