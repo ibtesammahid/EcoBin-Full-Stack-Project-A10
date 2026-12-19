@@ -100,6 +100,8 @@ export interface StatusChange {
   changedBy: UserId;
   changedAt: Date;
   action?: string;
+  operatorId?: UserId;
+  previousOperatorId?: UserId;
   reason?: string;
 }
 

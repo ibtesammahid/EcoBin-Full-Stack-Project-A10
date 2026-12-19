@@ -4,7 +4,9 @@ import { authenticate, authenticatedUserId, requireRole, userIdFilter } from "..
 import { cloudinaryImageUrl } from "../cloudinary.js";
 import { connectDatabase } from "../db.js";
 import type { CollectionRequest, RequestStatus, Role } from "../domain.js";
-import { InputError } from "../http/errors.js";
+import type { DirectoryUser } from "../requests/context.js";
+import { transitionCollectionRequest } from "../requests/transitions.js";
+import { HttpError, InputError } from "../http/errors.js";
 import { businessId, objectFields } from "../http/validation.js";
 
 interface OperatorRecord {
@@ -97,7 +99,7 @@ function accountIdVariants(id: string) {
 
 function assignableRequestsFilter(): Filter<CollectionRequest> {
   return {
-    status: { $nin: resolvedStatuses },
+    status: { $in: ["REQUESTED", "APPROVED", "SCHEDULED"] },
     $or: [{ operatorId: { $exists: false } }, { operatorId: null }, { operatorId: "" }],
   } as Filter<CollectionRequest>;
 }
@@ -162,7 +164,7 @@ export function createAdminOperatorRouter(runtimeProvider: RuntimeProvider = liv
       ]);
       response.set("Cache-Control", "no-store").json({
         operator: serializeOperator(user, assignedRequests, unresolvedRequests),
-        assignments: assignments.map(assignment => ({ requestNumber: assignment.requestNumber, status: assignment.status, createdAt: assignment.createdAt })),
+        assignments: assignments.map(assignment => ({ id: assignment._id, requestNumber: assignment.requestNumber, status: assignment.status, createdAt: assignment.createdAt })),
       });
     } catch (error) {
       next(error);
@@ -243,22 +245,34 @@ export function createAdminOperatorRouter(runtimeProvider: RuntimeProvider = liv
         response.status(409).json(requestNotAssignable("This collection request is already assigned to another operator."));
         return;
       }
-      const updatedAt = new Date();
-      const result = await runtime.collections.collectionRequests.updateOne({
-        _id: collectionRequest._id,
-        ...assignableRequestsFilter(),
-      }, { $set: { operatorId: id, updatedAt } });
-      if (result.matchedCount === 0 && collectionRequest.operatorId !== id) {
-        response.status(409).json(requestNotAssignable("This collection request was assigned while you were reviewing it."));
-        return;
+      const session = runtime.client.startSession();
+      let assigned: CollectionRequest = collectionRequest;
+      try {
+        await session.withTransaction(async () => {
+          const current = await runtime.collections.collectionRequests.findOne({ _id: collectionRequest._id }, { session });
+          if (!current || (current.operatorId && current.operatorId !== id)) {
+            throw new HttpError(409, "REQUEST_NOT_ASSIGNABLE", "The assignment changed. Refresh the request.");
+          }
+          if (current.operatorId === id && current.status !== "REQUESTED") {
+            assigned = current;
+            return;
+          }
+          assigned = await transitionCollectionRequest(
+            async () => ({ collections: runtime.collections, users: runtime.db.collection<DirectoryUser>("user") }),
+            current._id, current.status === "REQUESTED" ? "APPROVE" : "REASSIGN",
+            { id: authenticatedUserId(request), role: "ADMIN" }, { operatorId: id }, session,
+          );
+        });
+      } finally {
+        await session.endSession();
       }
       const [assignedRequests, unresolvedRequests] = await Promise.all([
         runtime.collections.collectionRequests.countDocuments({ operatorId: id }),
         runtime.collections.collectionRequests.countDocuments({ operatorId: id, status: { $nin: resolvedStatuses } }),
       ]);
       response.set("Cache-Control", "no-store").json({
-        assignment: { requestNumber, operatorId: id, operatorName: operator.name, status: collectionRequest.status },
-        operator: serializeOperator({ ...operator, updatedAt }, assignedRequests, unresolvedRequests),
+        assignment: { id: collectionRequest._id, requestNumber, operatorId: id, operatorName: operator.name, status: assigned.status },
+        operator: serializeOperator(operator, assignedRequests, unresolvedRequests),
       });
     } catch (error) {
       next(error);
@@ -312,19 +326,31 @@ export function createAdminOperatorRouter(runtimeProvider: RuntimeProvider = liv
       }
       if ("isActive" in fields) {
         if (typeof fields.isActive !== "boolean") throw new InputError("isActive", "Choose whether the operator is active.");
-        if (!fields.isActive && existing.isActive) {
-          const unresolved = await runtime.collections.collectionRequests.countDocuments({
-            operatorId: id, status: { $nin: resolvedStatuses },
-          });
-          if (unresolved > 0) {
-            response.status(409).json({ error: { code: "OPERATOR_HAS_UNRESOLVED_WORK", message: "Resolve assigned work before deactivating this operator.", unresolvedRequests: unresolved } });
-            return;
-          }
-        }
         changes.isActive = fields.isActive;
       }
       const updatedAt = new Date();
-      await users.updateOne({ ...operatorFilter(id) }, { $set: { ...changes, updatedAt } });
+      const update = { $set: { ...changes, updatedAt } };
+      if (changes.isActive === false) {
+        const session = runtime.client.startSession();
+        try {
+          const blocked = await session.withTransaction(async () => {
+            const unresolved = await runtime.collections.collectionRequests.countDocuments({
+              operatorId: id, status: { $nin: resolvedStatuses },
+            }, { session });
+            if (unresolved) return unresolved;
+            await users.updateOne(operatorFilter(id), update, { session });
+            return 0;
+          });
+          if (blocked) {
+            response.status(409).json({ error: { code: "OPERATOR_HAS_UNRESOLVED_WORK", message: "Resolve assigned work before deactivating this operator.", unresolvedRequests: blocked } });
+            return;
+          }
+        } finally {
+          await session.endSession();
+        }
+      } else {
+        await users.updateOne(operatorFilter(id), update);
+      }
       const updated = await users.findOne({ ...operatorFilter(id) });
       if (!updated) {
         notFound(response);

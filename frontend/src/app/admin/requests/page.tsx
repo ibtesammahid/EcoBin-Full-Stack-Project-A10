@@ -1,5 +1,5 @@
-import { DashboardSection } from "@/components/dashboard/dashboard-section";
+import { TrackingList } from "@/components/dashboard/request-tracking";
 
 export default function AdminRequestsPage() {
-  return <DashboardSection title="Requests" description="Review and coordinate collection requests across ECOBIN." emptyMessage="No collection requests are available yet." />;
+  return <TrackingList admin/>;
 }

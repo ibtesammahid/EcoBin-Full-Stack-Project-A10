@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { after, before, beforeEach, test } from "node:test";
+import { memoryCollection } from "./support/memory.mjs";
 import express from "express";
 import { ObjectId } from "mongodb";
 import { createAdminOperatorRouter } from "../src/routes/operators.ts";
@@ -128,9 +129,9 @@ function makeRuntime() {
     },
   };
   return {
-    client: { startSession() { return { async withTransaction(fn) { await fn(); }, async endSession() {} }; } },
+    client: { startSession() { return { async withTransaction(fn) { return fn(); }, async endSession() {} }; } },
     db,
-    collections: { collectionRequests: collection(requests) },
+    collections: { collectionRequests: { ...collection(requests), findOneAndUpdate: memoryCollection(requests).findOneAndUpdate }, notifications: memoryCollection(notifications) },
     users, requests, sessions, accounts, verifications, notifications, imageUploads,
   };
 }
@@ -241,6 +242,7 @@ test("assignment panel reads real requests and inactive operators cannot receive
     requestNumber: `REQ-${suffix}`,
     status,
     operatorId,
+    customerId: "customer-id",
     customerName: "Test Customer",
     pickup: { areaName: "North Zone" },
     createdAt: new Date("2026-03-01T00:00:00.000Z"),

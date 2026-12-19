@@ -6,6 +6,7 @@ export interface DirectoryUser {
   _id: string | ObjectId;
   role?: unknown;
   isActive?: unknown;
+  updatedAt?: Date;
 }
 
 export type RequestCollections = Awaited<ReturnType<typeof connectDatabase>>["collections"];

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { findAccessibleCollectionRequest } from "../src/auth/access.ts";
 import { notificationIndexSpecs, requestIndexSpecs } from "../src/db.ts";
 import { HttpError, InputError } from "../src/http/errors.ts";
 import { requestTransitionActions, transitionCollectionRequest, validateTransitionInput } from "../src/requests/transitions.ts";
@@ -156,4 +157,25 @@ test("manual validation rejects forged prices, stale slots and malformed weights
     { itemId: current.items[1].categoryId.toString(), actualWeight: 3 },
   ], proofImage: "javascript:alert(1)" }, current), InputError);
   assert.equal(HttpError.name, "HttpError");
+});
+
+test("scheduled reassignment clears the schedule and immediately transfers operator access", async () => {
+  const fixture = requestFixture({ status: "SCHEDULED", schedule: { confirmedDate: "2028-01-01", timeSlot: "Morning" }, operatorId: operator.id });
+  const { _id, items, paymentStatus } = fixture.request;
+  const assign = operatorId => transitionCollectionRequest(fixture.contextProvider, _id, "REASSIGN", admin, { operatorId });
+  const read = actor => findAccessibleCollectionRequest(fixture.collections.collectionRequests, _id, actor);
+  assert.ok(await read(operator));
+  await failure(assign("operator-off"), "OPERATOR_UNAVAILABLE");
+  assert.equal(fixture.request.status, "SCHEDULED");
+  assert.equal(fixture.notifications.length, 0);
+  const updated = await assign(otherOperator.id);
+  assert.equal(updated.status, "APPROVED");
+  assert.equal(updated.schedule, undefined);
+  assert.deepEqual(updated.items, items);
+  assert.equal(updated.paymentStatus, paymentStatus);
+  assert.equal(updated.statusHistory.at(-1).previousOperatorId, operator.id);
+  assert.equal(await read(operator), null);
+  assert.ok(await read(otherOperator));
+  assert.deepEqual(fixture.notifications.map(item => item.userId).sort(), [customer.id, operator.id, otherOperator.id].sort());
+  await failure(transitionCollectionRequest(fixture.contextProvider, _id, "SCHEDULE", operator, {}), "NOT_FOUND");
 });

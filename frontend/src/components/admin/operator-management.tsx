@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -24,7 +25,7 @@ type Operator = {
   isActive: boolean; assignedRequests: number; unresolvedRequests: number; createdAt?: string;
 };
 type OperatorList = { operators: Operator[]; page: number; total: number; totalPages: number };
-type Assignment = { requestNumber: string; status: string; createdAt?: string };
+type Assignment = { id: string; requestNumber: string; status: string; createdAt?: string };
 type AssignableRequest = { requestNumber: string; status: string; customerName: string; areaName: string; createdAt?: string };
 type Detail = { operator: Operator; assignments: Assignment[] };
 type CreateFields = { name: string; email: string; phone: string; password: string; confirmPassword: string; image: string };
@@ -298,7 +299,7 @@ export function OperatorManagement() {
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-heading">Recent assignments</h3>
             {details.assignments.length ? <ul className="divide-y rounded-xl border">{details.assignments.map(item => <li key={item.requestNumber} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-              <span className="font-medium text-heading">{item.requestNumber}</span>
+              <Link className="font-medium text-heading underline" href={"/admin/requests/"+item.id}>{item.requestNumber}</Link>
               <span className="text-muted-foreground">{item.status}</span>
               <span className="text-muted-foreground">{formatDate(item.createdAt)}</span>
             </li>)}</ul> : <p className="text-sm text-muted-foreground">No assignments recorded for this operator.</p>}

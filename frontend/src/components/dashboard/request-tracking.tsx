@@ -11,7 +11,7 @@ import { apiFetch } from "@/lib/api-client";
 
 type Status = ComponentProps<typeof StatusBadge>["status"];
 interface Summary {
-  _id: string; requestNumber: string; createdAt: string; status: Status;
+  customerName?: string; _id: string; requestNumber: string; createdAt: string; status: Status;
   paymentStatus: ComponentProps<typeof PaymentBadge>["status"]; estimatedFee: number; finalFee?: number;
   items: {categoryName: string}[];
 }
@@ -53,26 +53,32 @@ function Badges({record}: {record: Summary}) {
   return <span className="inline-flex flex-wrap gap-2"><StatusBadge status={record.status}/><PaymentBadge status={record.paymentStatus}/></span>;
 }
 
-export function RequestList() {
+export function RequestList() { return <TrackingList/>; }
+
+export function TrackingList({admin = false}: {admin?: boolean}) {
+  const [paymentStatus,setPayment] = useState("");
   const [input,setInput] = useState("");
   const [query,setQuery] = useState("");
   const [status,setStatus] = useState("");
   const [sort,setSort] = useState("newest");
   const [page,setPage] = useState(1);
-  const params = new URLSearchParams({q:query,sort,page:String(page),...(status && {status})});
-  const {data,error} = useTracking<{requests:Summary[];total:number;pageSize:number}>("/api/requests/my?" + params);
-  return <section className="space-y-5"><h1 className="text-page font-bold">My requests</h1>
+  const params = new URLSearchParams({q:query,sort,...(admin && paymentStatus && {paymentStatus}),page:String(page),...(status && {status})});
+  const {data,error} = useTracking<{requests:Summary[];total:number;pageSize:number}>((admin ? "/api/admin/requests?" : "/api/requests/my?") + params);
+  return <section className="space-y-5"><h1 className="text-page font-bold">{admin ? "Request review" : "My requests"}</h1>
     <form className="flex flex-wrap items-end gap-3" onSubmit={e=>{e.preventDefault();setQuery(input.trim());setPage(1);}}>
-      <label>Request number<Input value={input} maxLength={100} onChange={e=>setInput(e.target.value)}/></label>
+      <label>{admin ? "Request number or customer name" : "Request number"}<Input value={input} maxLength={100} onChange={e=>setInput(e.target.value)}/></label>
       <Button type="submit">Search</Button>
       <label>Status <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">All statuses</option>{statuses.map(s=><option key={s} value={s}>{s.replaceAll("_"," ").toLowerCase()}</option>)}</select></label>
+      {admin && <label>Payment <select value={paymentStatus} onChange={e=>{setPayment(e.target.value);setPage(1);}}>
+        <option value="">All payments</option>{["UNPAID","PENDING","PAID","FAILED"].map(value=><option key={value}>{value}</option>)}
+      </select></label>}
       <label>Date <select value={sort} onChange={e=>{setSort(e.target.value);setPage(1);}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
     </form>
     {error ? <ErrorMessage>{error}</ErrorMessage> : !data ? <p role="status">Loading requests…</p> : <>
       {!data.requests.length && <p>No matching requests.</p>}
       {data.requests.map(r=><article key={r._id} className="space-y-2 rounded-xl border bg-card p-4">
-        <Link className="break-all font-semibold underline" href={"/dashboard/requests/"+r._id}>{r.requestNumber}</Link>
-        <p>{date(r.createdAt)} · {r.items.map(i=>i.categoryName).join(", ")}</p>
+        <Link className="break-all font-semibold underline" href={(admin ? "/admin/requests/" : "/dashboard/requests/")+r._id}>{r.requestNumber}</Link>
+        {admin && <p>{r.customerName}</p>}<p>{date(r.createdAt)} · {r.items.map(i=>i.categoryName).join(", ")}</p>
         <Badges record={r}/><p>Estimated {money(r.estimatedFee)} · Final {money(r.finalFee)}</p>
       </article>)}
       <nav aria-label="Request pages" className="flex items-center gap-3">
@@ -84,8 +90,8 @@ export function RequestList() {
   </section>;
 }
 
-export function RequestDetails({id}:{id:string}) {
-  const path = "/api/requests/my/"+encodeURIComponent(id);
+export function RequestDetails({id, admin = false}:{id:string; admin?:boolean}) {
+  const path = (admin ? "/api/admin/requests/" : "/api/requests/my/")+encodeURIComponent(id);
   const [revision,refresh] = useState(0);
   const [busy,setBusy] = useState(false);
   const [problem,setProblem] = useState("");
@@ -99,7 +105,7 @@ export function RequestDetails({id}:{id:string}) {
     finally {refresh(n=>n+1);setBusy(false);}
   }
   return <section className="max-w-3xl space-y-5">
-    <Link className="underline" href="/dashboard/requests">My requests</Link>
+    <Link className="underline" href={admin ? "/admin/requests" : "/dashboard/requests"}>{admin ? "All requests" : "My requests"}</Link>
     {problem && <ErrorMessage>{problem}</ErrorMessage>}
     {error ? <ErrorMessage>{error}</ErrorMessage> : !r ? <p role="status">Loading request…</p> : <>
       <h1 className="break-all text-section font-bold">{r.requestNumber}</h1><Badges record={r}/>
@@ -121,7 +127,58 @@ export function RequestDetails({id}:{id:string}) {
       {r.rejectionReason && <p>Rejection reason: {r.rejectionReason}</p>}
       {r.cancellationReason && <p>Cancellation reason: {r.cancellationReason}</p>}
       <h2 className="text-xl font-semibold">Status timeline</h2><ol className="space-y-2">{r.statusHistory.map((h,index)=><li key={index}><StatusBadge status={h.status}/> {date(h.changedAt)} {h.reason}</li>)}</ol>
-      {busy ? <p role="status">Cancelling…</p> : ["REQUESTED","APPROVED","SCHEDULED"].includes(r.status) && <ConfirmDialog triggerLabel="Cancel request" title="Cancel this pickup?" description={"This will cancel pickup "+r.requestNumber+" and notify the collection team."} confirmLabel="Confirm cancellation" onConfirm={cancel}/>}
+      {admin ? (["REQUESTED","APPROVED","SCHEDULED"].includes(r.status) && <ReviewActions record={r} path={path} onSaved={()=>refresh(n=>n+1)}/>) : busy ? <p role="status">Cancelling…</p> : ["REQUESTED","APPROVED","SCHEDULED"].includes(r.status) && <ConfirmDialog triggerLabel="Cancel request" title="Cancel this pickup?" description={"This will cancel pickup "+r.requestNumber+" and notify the collection team."} confirmLabel="Confirm cancellation" onConfirm={cancel}/>}
     </>}
   </section>;
+}
+
+function ReviewActions({record, path, onSaved}: {record: Details; path: string; onSaved: () => void}) {
+  const assignment = record.status === "REQUESTED" ? "approve" : "reassign";
+  const [action, setAction] = useState(assignment);
+  const [operatorId, setOperator] = useState("");
+  const [reason, setReason] = useState("");
+  const [page, setPage] = useState(1);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const {data, error: directoryError} = useTracking<{operators: {id:string; name:string}[]; totalPages:number}>(
+    "/api/admin/operators?status=active&pageSize=20&page=" + page);
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const fields = action === assignment ? {operatorId} : reason.trim() ? {reason:reason.trim()} : {};
+      const response = await apiFetch(path, {method:"PATCH", body:JSON.stringify({action, ...fields})});
+      if (!response.ok) throw new Error((await response.json()).error?.message || "Review failed.");
+      onSaved();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Review failed.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return <form onSubmit={submit} className="space-y-4 rounded-xl border bg-card p-5">
+    <h2 className="text-xl font-semibold">Review decision</h2>
+    <label className="block">Action <select value={action} onChange={e=>setAction(e.target.value)}>
+      <option value={assignment}>{assignment === "approve" ? "Approve and assign" : "Reassign and clear schedule"}</option>
+      <option value="reject">Reject request</option><option value="cancel">Cancel request</option>
+    </select></label>
+    {action === assignment ? <>
+      <label>Active operator <select required value={operatorId} onChange={e=>setOperator(e.target.value)}>
+        <option value="">Select an operator</option>
+        {data?.operators.filter(op=>op.id !== record.operatorId || action === "approve").map(op=><option key={op.id} value={op.id}>{op.name}</option>)}
+      </select></label>
+      {directoryError && <ErrorMessage>{directoryError}</ErrorMessage>}
+      {data && data.totalPages > 1 && <div className="flex items-center gap-2">
+        <Button type="button" disabled={page===1} onClick={()=>{setPage(page-1);setOperator("");}}>Previous operators</Button>
+        <span>{page} / {data.totalPages}</span>
+        <Button type="button" disabled={page>=data.totalPages} onClick={()=>{setPage(page+1);setOperator("");}}>Next operators</Button>
+      </div>}
+    </> : <label className="block">{action === "reject" ? "Rejection reason" : "Cancellation reason (optional)"}
+      <Input value={reason} required={action === "reject"} minLength={action === "reject" ? 5 : 1} maxLength={300} onChange={e=>setReason(e.target.value)}/>
+    </label>}
+    {error && <ErrorMessage>{error}</ErrorMessage>}
+    <Button disabled={saving || (action === assignment && !operatorId)} type="submit">{saving ? "Saving…" : "Confirm decision"}</Button>
+  </form>;
 }

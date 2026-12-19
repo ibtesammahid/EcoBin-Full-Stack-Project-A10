@@ -12,6 +12,7 @@ import { profileRouter } from "./routes/profile.js";
 import { notificationRouter } from "./routes/notifications.js";
 import { pickupRouter } from "./routes/pickup.js";
 import { trackingRouter } from "./routes/tracking.js";
+import { adminRequestsRouter } from "./routes/admin-requests.js";
 
 export const app = express();
 
@@ -23,6 +24,7 @@ app.use("/api/users", profileRouter);
 app.get("/api/health", (_request, response) => {
   response.json({ status: "ok" });
 });
+
 app.use("/api/categories", categoryRouter);
 app.use("/api/admin/categories", adminCategoryRouter);
 app.use("/api/areas", areaRouter);
@@ -31,6 +33,7 @@ app.use("/api/admin/operators", adminOperatorRouter);
 app.use("/api/recycling-centers", recyclingCenterRouter);
 app.use("/api/admin/recycling-centers", adminRecyclingCenterRouter);
 app.use("/api/collection-requests", collectionRequestRouter);
+app.use("/api/admin/requests", adminRequestsRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/requests", pickupRouter);
 app.use("/api/requests/my", trackingRouter);

@@ -13,7 +13,7 @@ import { activeRoleIds, createNotificationWriter } from "../notifications/notifi
 import type { RequestContext, RequestContextProvider, RequestActor } from "./context.js";
 
 export const requestTransitionActions = [
-  "APPROVE", "REJECT", "CANCEL", "SCHEDULE", "COLLECT",
+  "APPROVE", "REASSIGN", "REJECT", "CANCEL", "SCHEDULE", "COLLECT",
   "CONFIRM_FEE", "MARK_PAID", "COMPLETE",
 ] as const;
 export type RequestAction = typeof requestTransitionActions[number];
@@ -29,6 +29,7 @@ interface TransitionRule {
 // be driven by an untrusted client amount.
 export const requestTransitionRules: Record<RequestAction, TransitionRule> = {
   APPROVE: { from: ["REQUESTED"], to: "APPROVED", roles: ["ADMIN"], scope: "ANY" },
+  REASSIGN: { from: ["APPROVED", "SCHEDULED"], to: "APPROVED", roles: ["ADMIN"], scope: "ANY" },
   REJECT: { from: ["REQUESTED", "APPROVED", "SCHEDULED"], to: "REJECTED", roles: ["ADMIN"], scope: "ANY" },
   CANCEL: { from: ["REQUESTED", "APPROVED", "SCHEDULED"], to: "CANCELLED", roles: ["CUSTOMER", "ADMIN"], scope: "OWNER_OR_ANY_ADMIN" },
   SCHEDULE: { from: ["APPROVED"], to: "SCHEDULED", roles: ["OPERATOR"], scope: "ASSIGNED" },
@@ -56,6 +57,7 @@ export interface TransitionInput {
 
 const allowedFields: Record<RequestAction, readonly string[]> = {
   APPROVE: ["operatorId"],
+  REASSIGN: ["operatorId"],
   REJECT: ["reason"],
   CANCEL: ["reason"],
   SCHEDULE: ["confirmedDate", "timeSlot"],
@@ -140,7 +142,7 @@ export function validateTransitionInput(
 ): TransitionInput {
   const fields = objectFields(raw ?? {}, allowedFields[action]);
   const input: TransitionInput = {};
-  if (action === "APPROVE") input.operatorId = userId(fields.operatorId, "operatorId");
+  if (action === "APPROVE" || action === "REASSIGN") input.operatorId = userId(fields.operatorId, "operatorId");
   if (action === "REJECT") {
     const value = reason(fields.reason, "reason", true);
     if (value !== undefined) input.reason = value;
@@ -191,10 +193,13 @@ function buildUpdate(
   const unset: Record<string, ""> = {};
   const history: StatusChange = { status: rule.to, changedBy: actor.id, changedAt: now, action };
 
-  if (action === "APPROVE") {
+  if (action === "APPROVE" || action === "REASSIGN") {
     if (!input.operatorId) throw new InputError("operatorId", "Choose an operator to assign.");
     set.operatorId = input.operatorId;
-    set.approvedAt = now;
+    if (action === "APPROVE") set.approvedAt = now;
+    if (action === "REASSIGN" && current.operatorId === input.operatorId) throw new InputError("operatorId", "Choose a different operator.");
+    history.operatorId = input.operatorId;
+    if (current.operatorId) history.previousOperatorId = current.operatorId;
     unset.schedule = "";
     unset.rejectionReason = "";
     unset.cancellationReason = "";
@@ -248,6 +253,7 @@ function scopeFilter(action: RequestAction, actor: RequestActor): Filter<Collect
 
 const notificationCopy: Record<RequestAction, { title: string; message: (record: CollectionRequest) => string }> = {
   APPROVE: { title: "Pickup approved", message: record => `Request ${record.requestNumber} was approved and assigned to an operator.` },
+  REASSIGN: { title: "Pickup reassigned", message: record => `Pickup ${record.requestNumber} was reassigned and awaits scheduling.` },
   REJECT: { title: "Request rejected", message: record => `Request ${record.requestNumber} was rejected. Check the request for details.` },
   CANCEL: { title: "Request cancelled", message: record => `Request ${record.requestNumber} was cancelled before collection.` },
   SCHEDULE: { title: "Pickup scheduled", message: record => `Your pickup for ${record.requestNumber} is scheduled.` },
@@ -262,6 +268,7 @@ function notificationRecipients(
   record: CollectionRequest,
   actor: RequestActor,
   adminIds: UserId[],
+  previousOperator?: UserId,
 ): UserId[] {
   const recipients = new Set<UserId>();
   if (action === "CANCEL") {
@@ -272,13 +279,18 @@ function notificationRecipients(
     if (action === "COMPLETE") adminIds.forEach(id => { recipients.add(id); });
   }
   if (record.operatorId) recipients.add(record.operatorId);
+  if (previousOperator) recipients.add(previousOperator);
   recipients.delete(actor.id);
   return [...recipients];
 }
 
-async function activeOperatorExists(users: RequestContext["users"], operatorId: UserId) {
+async function activeOperatorExists(users: RequestContext["users"], operatorId: UserId, session?: ClientSession) {
   const or: { _id: string | ObjectId }[] = [{ _id: operatorId }];
   if (/^[a-f\d]{24}$/i.test(operatorId)) or.push({ _id: new ObjectId(operatorId) });
+  if (session) {
+    const result = await users.updateOne({ $or: or, role: "OPERATOR", isActive: true }, { $set: { updatedAt: new Date() } }, { session });
+    return result.matchedCount === 1;
+  }
   const found = await users.findOne({ $or: or, role: "OPERATOR", isActive: true }, { projection: { _id: 1 } });
   return found !== null;
 }
@@ -303,8 +315,8 @@ export async function transitionCollectionRequest(
   if (!current) throw new HttpError(404, "NOT_FOUND", "Collection request not found.");
 
   const input = validateTransitionInput(action, rawInput, current);
-  if (action === "APPROVE") {
-    const operatorAvailable = input.operatorId ? await activeOperatorExists(users, input.operatorId) : false;
+  if (action === "APPROVE" || action === "REASSIGN") {
+    const operatorAvailable = input.operatorId ? await activeOperatorExists(users, input.operatorId, session) : false;
     if (!operatorAvailable) {
       throw new HttpError(422, "OPERATOR_UNAVAILABLE", "Assign an active operator account.");
     }
@@ -331,7 +343,7 @@ export async function transitionCollectionRequest(
   const adminIds = action === "CANCEL" || action === "COMPLETE" ? await activeRoleIds(users, "ADMIN", session) : [];
   const copy = notificationCopy[action];
   await createNotificationWriter(collections.notifications)({
-    userIds: notificationRecipients(action, updated, actor, adminIds),
+    userIds: notificationRecipients(action, updated, actor, adminIds, current.operatorId),
     requestId: id,
     title: copy.title,
     message: copy.message(updated),
