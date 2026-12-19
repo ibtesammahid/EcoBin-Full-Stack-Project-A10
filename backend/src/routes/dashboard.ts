@@ -6,12 +6,14 @@ import { requestStatuses } from "../domain.js";
 const collectedStages = ["COLLECTED", "AWAITING_PAYMENT", "PAID", "COMPLETED"] as const;
 
 export const dashboardRouter = Router();
-dashboardRouter.use(authenticate, requireRole("CUSTOMER"), (_req, res, next) => {
+
+const customerRouter = Router();
+customerRouter.use(authenticate, requireRole("CUSTOMER"), (_req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
 
-dashboardRouter.get("/customer", async (req, res) => {
+customerRouter.get("/customer", async (req, res) => {
   const customerId = authenticatedUserId(req);
   const { collections } = await connectDatabase();
   const requests = collections.collectionRequests;
@@ -71,3 +73,100 @@ dashboardRouter.get("/customer", async (req, res) => {
     reminders,
   });
 });
+
+const operatorRouter = Router();
+operatorRouter.use(authenticate, requireRole("OPERATOR"), (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
+operatorRouter.get("/operator", async (req, res) => {
+  const operatorId = authenticatedUserId(req);
+  const { collections } = await connectDatabase();
+  const requests = collections.collectionRequests;
+
+  const assignedMatch = { operatorId };
+  const collectedMatch = { operatorId, status: { $in: [...collectedStages] } };
+
+  const [assignedTotal, newApproved, scheduled, collectedCount, completed, collectionsOverTime, categoryShare, weightTrend, upcomingPickups, newAssignments, pendingRecycling] = await Promise.all([
+    requests.countDocuments(assignedMatch),
+    requests.countDocuments({ operatorId, status: "APPROVED" }),
+    requests.countDocuments({ operatorId, status: "SCHEDULED" }),
+    requests.countDocuments(collectedMatch),
+    requests.countDocuments({ operatorId, status: "COMPLETED" }),
+    requests.aggregate<{ date: string; count: number }>([
+      { $match: collectedMatch },
+      { $addFields: { collectedDate: { $ifNull: ["$collection.collectedAt", "$updatedAt"] } } },
+      { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$collectedDate" } }, count: { $sum: 1 } } },
+      { $sort: { _id: 1 } },
+      { $project: { _id: 0, date: "$_id", count: 1 } },
+    ]).toArray(),
+    requests.aggregate<{ name: string; kg: number }>([
+      { $match: collectedMatch },
+      { $unwind: "$items" },
+      { $match: { "items.actualWeight": { $type: "number" } } },
+      { $group: { _id: "$items.categoryName", kg: { $sum: "$items.actualWeight" } } },
+      { $sort: { kg: -1 } },
+      { $project: { _id: 0, name: "$_id", kg: { $round: ["$kg", 3] } } },
+    ]).toArray(),
+    requests.aggregate<{ date: string; kg: number }>([
+      { $match: collectedMatch },
+      { $addFields: { collectedDate: { $ifNull: ["$collection.collectedAt", "$updatedAt"] } } },
+      { $unwind: "$items" },
+      { $match: { "items.actualWeight": { $type: "number" } } },
+      { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$collectedDate" } }, kg: { $sum: "$items.actualWeight" } } },
+      { $sort: { _id: 1 } },
+      { $project: { _id: 0, date: "$_id", kg: { $round: ["$kg", 3] } } },
+    ]).toArray(),
+    requests.find(
+      { operatorId, status: "SCHEDULED" },
+      { projection: { requestNumber: 1, "pickup.address": 1, "pickup.areaName": 1, schedule: 1 } },
+    ).sort({ "schedule.confirmedDate": 1, "schedule.timeSlot": 1, _id: 1 }).limit(5).toArray(),
+    requests.find(
+      { operatorId, status: "APPROVED" },
+      { projection: { requestNumber: 1, createdAt: 1, "pickup.areaName": 1, "pickup.preferredDate": 1, "pickup.preferredTimeSlot": 1 } },
+    ).sort({ createdAt: -1, _id: -1 }).limit(5).toArray(),
+    requests.find(
+      { operatorId, status: "PAID", paymentStatus: "PAID", verifiedTransactionId: { $type: "string" }, items: { $elemMatch: { processingStatus: "PENDING" } } },
+      { projection: { requestNumber: 1, paidAt: 1, updatedAt: 1, items: 1 } },
+    ).sort({ paidAt: 1, _id: 1 }).limit(5).toArray(),
+  ]);
+
+  res.json({
+    totals: {
+      assignedTotal,
+      newApproved,
+      scheduled,
+      collectedCount,
+      completed,
+    },
+    collectionsOverTime,
+    categoryShare,
+    weightTrend,
+    upcomingPickups: upcomingPickups.map((r) => ({
+      _id: r._id,
+      requestNumber: r.requestNumber,
+      address: r.pickup?.address ?? "",
+      areaName: r.pickup?.areaName ?? "",
+      confirmedDate: r.schedule?.confirmedDate ?? "",
+      timeSlot: r.schedule?.timeSlot ?? "",
+    })),
+    newAssignments: newAssignments.map((r) => ({
+      _id: r._id,
+      requestNumber: r.requestNumber,
+      createdAt: r.createdAt,
+      areaName: r.pickup?.areaName ?? "",
+      preferredDate: r.pickup?.preferredDate ?? "",
+      preferredTimeSlot: r.pickup?.preferredTimeSlot ?? "",
+    })),
+    pendingRecycling: pendingRecycling.map((r) => ({
+      _id: r._id,
+      requestNumber: r.requestNumber,
+      paidAt: r.paidAt ?? r.updatedAt,
+      pendingItems: (r.items ?? []).filter((i) => i.processingStatus === "PENDING").length,
+    })),
+  });
+});
+
+dashboardRouter.use(customerRouter);
+dashboardRouter.use(operatorRouter);
