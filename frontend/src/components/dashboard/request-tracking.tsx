@@ -6,6 +6,7 @@ import { PaymentBadge, StatusBadge } from "@/components/shared/status-badge";
 import { OperatorPickupForm } from "@/components/operator/operator-pickup-form";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ErrorMessage } from "@/components/shared/feedback";
+import { LoadingButton } from "@/components/shared/loading-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api-client";
@@ -136,15 +137,62 @@ export function RequestDetails({id, workspace = "customer"}:{id:string; workspac
         {i.recycling && <p>{date(i.recycling.processedAt)} · {i.recycling.notes}</p>}
       </article>)}
       <p>Estimated fee: {money(r.estimatedFee)} · Final fee: {money(r.finalFee)}</p>
+      {workspace === "customer" && r.status === "AWAITING_PAYMENT" && r.paymentStatus === "UNPAID" && r.finalFee !== undefined && (
+        <div className="rounded-xl border bg-card p-4 space-y-2">
+          <p className="font-medium">Final fee ready: {money(r.finalFee)}</p>
+          <p className="text-sm text-muted-foreground">Payment is collected at checkout. Your request stays unpaid until payment is verified.</p>
+          <Button disabled title="Checkout is enabled in the payments module.">Pay now</Button>
+        </div>
+      )}
       {r.rejectionReason && <p>Rejection reason: {r.rejectionReason}</p>}
       {r.cancellationReason && <p>Cancellation reason: {r.cancellationReason}</p>}
       <h2 className="text-xl font-semibold">Status timeline</h2><ol className="space-y-2">{r.statusHistory.map((h,index)=><li key={index}><StatusBadge status={h.status}/> {date(h.changedAt)} {h.reason}</li>)}</ol>
       {workspace === "operator" && (r.status === "APPROVED" || r.status === "SCHEDULED") &&
         <OperatorPickupForm path={path} scheduling={r.status === "APPROVED"} items={r.items} pickup={r.pickup}
           onRefresh={message=>{setProblem(message);refresh(n=>n+1);}}/>}
+      {workspace === "operator" && r.status === "COLLECTED" && <ConfirmFeeAction path={path} items={r.items} onRefresh={message=>{setProblem(message);refresh(n=>n+1);}}/>}
       {workspace === "admin" && (["REQUESTED","APPROVED","SCHEDULED"].includes(r.status) && <ReviewActions record={r} path={path} onSaved={()=>refresh(n=>n+1)}/>)}
       {workspace === "customer" && (busy ? <p role="status">Cancelling…</p> : ["REQUESTED","APPROVED","SCHEDULED"].includes(r.status) && <ConfirmDialog triggerLabel="Cancel request" title="Cancel this pickup?" description={"This will cancel pickup "+r.requestNumber+" and notify the collection team."} confirmLabel="Confirm cancellation" onConfirm={cancel}/>)}
     </>}
+  </section>;
+}
+
+function ConfirmFeeAction({path, items, onRefresh}:{path:string; items:Details["items"]; onRefresh:(error:string)=>void}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const total = items.reduce((sum, item) => sum + (item.actualWeight ?? 0) * item.pricePerKg, 0);
+  async function confirmFee() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await apiFetch(path + "/confirm-fee", { method: "PATCH", body: "{}" });
+      if (!response.ok) {
+        const message = (await response.json()).error?.message || "Could not confirm fee.";
+        if ([403,404,409].includes(response.status)) { onRefresh(message); return; }
+        throw new Error(message);
+      }
+      onRefresh("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not confirm fee.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <section className="space-y-4 rounded-xl border bg-card p-5">
+    <h2 className="text-xl font-semibold">Confirm final fee</h2>
+    <p className="text-sm text-muted-foreground">Calculated from saved category prices and recorded actual weights. Prices and totals cannot be edited.</p>
+    <div className="space-y-2">
+      {items.map(item => (
+        <div key={item.categoryId} className="flex items-center justify-between gap-4 text-sm">
+          <span>{item.categoryName}: {item.actualWeight ?? 0} kg × {money(item.pricePerKg)}/kg</span>
+          <span className="font-medium">{money((item.actualWeight ?? 0) * item.pricePerKg)}</span>
+        </div>
+      ))}
+    </div>
+    <p className="font-semibold">Final total: {money(total)}</p>
+    {error && <ErrorMessage>{error}</ErrorMessage>}
+    <LoadingButton type="button" loading={busy} onClick={confirmFee}>Confirm final fee</LoadingButton>
   </section>;
 }
 

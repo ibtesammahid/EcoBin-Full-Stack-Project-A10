@@ -220,13 +220,18 @@ function buildUpdate(
     if (input.proofImage !== undefined) collection.proofImage = input.proofImage;
     if (input.notes !== undefined) collection.notes = input.notes;
     set.collection = collection;
-    set.items = current.items.map(item => {
+    const items = current.items.map(item => {
       const recorded = input.items?.find(value => value.categoryId.equals(item.categoryId));
       return recorded ? { ...item, actualWeight: recorded.actualWeight } : item;
     });
+    set.items = items;
+    set.finalFee = roundMoney(items.reduce((total, item) => total + (item.actualWeight ?? 0) * item.pricePerKg, 0));
   }
   if (action === "CONFIRM_FEE") {
-    set.finalFee = roundMoney(current.items.reduce((total, item) => total + (item.actualWeight ?? 0) * item.pricePerKg, 0));
+    if (current.items.some(item => item.actualWeight === undefined)) {
+      throw new HttpError(409, "INVALID_STATE", "Record actual weights before confirming the fee.");
+    }
+    set.finalFee = roundMoney(current.items.reduce((total, item) => total + item.actualWeight! * item.pricePerKg, 0));
     set.paymentStatus = "UNPAID";
   }
   if (action === "MARK_PAID") {

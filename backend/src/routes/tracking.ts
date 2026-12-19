@@ -55,13 +55,14 @@ trackingRouter.patch("/:id/cancel", async (req, res) => {
 });
 
 export const operatorRequestsRouter = scopedRequests("OPERATOR");
-for (const action of ["SCHEDULE", "COLLECT"] as const) {
-  operatorRequestsRouter.patch(`/:id/${action.toLowerCase()}`, async (req, res) => {
+for (const action of ["SCHEDULE", "COLLECT", "CONFIRM_FEE"] as const) {
+  const path = action === "CONFIRM_FEE" ? "/:id/confirm-fee" : `/:id/${action.toLowerCase()}`;
+  operatorRequestsRouter.patch(path, async (req, res) => {
     const id = businessId(req.params.id, "id");
     const actor = { id: authenticatedUserId(req), role: "OPERATOR" } as const;
     const { client } = await connectDatabase();
     const record = await client.withSession(session => session.withTransaction(() =>
       transitionCollectionRequest(liveRequestContext, id, action, actor, req.body, session)));
-    res.json({ status: record.status });
+    res.json({ status: record.status, finalFee: record.finalFee, paymentStatus: record.paymentStatus });
   });
 }

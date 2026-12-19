@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ObjectId } from "mongodb";
 import { findAccessibleCollectionRequest } from "../src/auth/access.ts";
 import { notificationIndexSpecs, requestIndexSpecs } from "../src/db.ts";
 import { HttpError, InputError } from "../src/http/errors.ts";
@@ -177,4 +178,44 @@ test("scheduled reassignment clears the schedule and immediately transfers opera
   assert.ok(await read(otherOperator));
   assert.deepEqual(fixture.notifications.map(item => item.userId).sort(), [customer.id, operator.id, otherOperator.id].sort());
   await failure(transitionCollectionRequest(fixture.contextProvider, _id, "SCHEDULE", operator, {}), "NOT_FOUND");
+});
+
+test("confirm-fee calculates final total from stored actual weights and saved prices and is immune to later price changes", async () => {
+  const fixture = requestFixture({
+    status: "COLLECTED",
+    operatorId: operator.id,
+    items: [
+      { categoryId: new ObjectId("200000000000000000000001"), categoryName: "Plastic", pricePerKg: 20, estimatedWeight: 10, actualWeight: 12, processingStatus: "PENDING" },
+      { categoryId: new ObjectId("200000000000000000000002"), categoryName: "Paper", pricePerKg: 10, estimatedWeight: 7, actualWeight: 8, processingStatus: "PENDING" },
+      { categoryId: new ObjectId("200000000000000000000003"), categoryName: "Metal", pricePerKg: 15, estimatedWeight: 2, actualWeight: 3, processingStatus: "PENDING" },
+    ],
+  });
+  const before = fixture.request.items.map(item => ({ id: item.categoryId.toString(), pricePerKg: item.pricePerKg, actualWeight: item.actualWeight }));
+
+  const confirmed = await transitionCollectionRequest(fixture.contextProvider, fixture.request._id, "CONFIRM_FEE", operator, {});
+  assert.equal(confirmed.status, "AWAITING_PAYMENT");
+  assert.equal(confirmed.paymentStatus, "UNPAID");
+  assert.equal(confirmed.finalFee, 365); // 12*20 + 8*10 + 3*15
+  assert.deepEqual(
+    confirmed.items.map(item => ({ id: item.categoryId.toString(), pricePerKg: item.pricePerKg, actualWeight: item.actualWeight })),
+    before,
+  );
+  assert(fixture.notifications.some(item => item.userId === customer.id && item.title === "Final fee ready"));
+
+  // Catalog price changes after confirmation must not affect the stored request total.
+  // (No catalog lookup exists in confirm-fee; this confirms the stored values remain the source of truth.)
+  const stored = await fixture.collections.collectionRequests.findOne({ _id: fixture.request._id });
+  assert.equal(stored.finalFee, 365);
+  assert.deepEqual(stored.items.map(item => item.pricePerKg), [20, 10, 15]);
+
+  await failure(transitionCollectionRequest(fixture.contextProvider, fixture.request._id, "CONFIRM_FEE", operator, {}), "INVALID_STATE");
+});
+
+test("confirm-fee rejects forged price/total overrides and missing actual weights", async () => {
+  assert.throws(() => validateTransitionInput("CONFIRM_FEE", { pricePerKg: 1 }), InputError);
+  assert.throws(() => validateTransitionInput("CONFIRM_FEE", { finalFee: 1 }), InputError);
+  assert.throws(() => validateTransitionInput("CONFIRM_FEE", { items: [] }), InputError);
+
+  const missingWeights = requestFixture({ status: "COLLECTED", operatorId: operator.id, items: [seedRequest().items[0]] });
+  await failure(transitionCollectionRequest(missingWeights.contextProvider, missingWeights.request._id, "CONFIRM_FEE", operator, {}), "INVALID_STATE");
 });
