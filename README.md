@@ -1,0 +1,92 @@
+﻿# ECOBIN
+
+ECOBIN is a full-stack waste collection and recycling management platform (Next.js frontend + Express/TypeScript API + MongoDB).
+
+- **Repo:** https://github.com/ibtesammahid/EcoBin-Full-Stack-Project-A10.git
+- **Live frontend:** *(not deployed from this environment — see Deployment)*
+- **Live backend / health:** *(not deployed from this environment — see Deployment)*
+
+## Roles
+- **Customer** — register/login (email+password or Google), complete profile phone, browse categories/areas, submit multi-item pickup requests, track status/history, pay confirmed fees (Stripe test checkout), view dashboard and notifications.
+- **Operator** — view assigned requests, schedule pickups, record collection/actual weights + proof image, confirm final fee, record recycling/sorting per item, complete requests; operator dashboard.
+- **Admin** — manage service areas, waste categories, operator accounts, recycling centers; review/approve/reject/reassign requests; admin dashboard/analytics and per-operator stats.
+
+## Features
+- JWT-protected role-based API (Better Auth JWT verified by backend via JWKS; fresh token per API call, no automatic 401 retry).
+- Pickup workflow: `REQUESTED → APPROVED → SCHEDULED → COLLECTED → AWAITING_PAYMENT → PAID → COMPLETED` (plus rejection/cancellation rules, reassignment clears schedule, frozen price snapshots, server-calculated final fee).
+- Stripe **test-mode** sandbox checkout (initiate/verify/cancel, idempotent settlement, verified-payment totals). No real charges.
+- Cloudinary-hosted images (categories/avatars/proof) validated against configured cloud; secrets server-side.
+- Admin/operator/customer dashboards with real MongoDB aggregations (Recharts on frontend).
+- Notifications, request history/timeline, recycling center processing records.
+- Gemini-backed assistant endpoint (`/api/ai/chat`) grounded to public catalog data (server-side key).
+
+## Stack
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind/shadcn, Recharts, Better Auth (+ Mongo adapter, JWT plugin).
+- **Backend:** Node/Express 5, TypeScript, native MongoDB driver, `jose` (JWKS JWT verify), Stripe SDK (test), Cloudinary (uploads), Gemini API.
+- **DB:** MongoDB (Atlas replica set recommended/required for payment/request transaction paths).
+
+## Project layout
+- `frontend/` — Next.js app (own `package.json`/lockfile). See `frontend/AGENTS.md` for Next.js agent guidance.
+- `backend/` — Express API (own `package.json`/lockfile).
+
+## Setup (local)
+Prereqs: Node 24+, npm, a MongoDB replica set (Atlas works), Cloudinary product env, Google OAuth web client (optional but supported), Stripe test secret key (for payments), Gemini key (for AI).
+
+1. **Install** (per package):
+   - `cd backend && npm ci`
+   - `cd frontend && npm ci`
+2. **Environment** — copy examples and fill values (never commit secrets):
+   - `backend/.env.example` → `backend/.env`
+   - `frontend/.env.example` → `frontend/.env.local`
+   - Keep `BETTER_AUTH_URL` and `JWT_AUDIENCE` identical between frontend and backend. Use the same Atlas URI/DB names.
+3. **Google OAuth (if used):** register redirect `http://localhost:3000/api/auth/callback/google` (local) and `https://<frontend-host>/api/auth/callback/google` (prod/preview). For previews use the exact preview host as `BETTER_AUTH_URL` and add approved preview origins to backend `CLIENT_URLS` / frontend `CLIENT_URLS`.
+4. **Run dev:**
+   - backend: `cd backend && npm run dev` (default `http://localhost:5000`, health `GET /api/health`)
+   - frontend: `cd frontend && npm run dev` (`http://localhost:3000`)
+5. **Bootstrap an admin (one-time, private):** from `frontend/` set `ADMIN_*` in `.env.local` then `npm run bootstrap:admin` (remove creds after).
+
+## Environment variables (coverage)
+- **Backend (`backend/.env`):** `PORT`, `NODE_ENV`, `CLIENT_URL`, `CLIENT_URLS` (exact comma-separated origins/CORS), `MONGODB_URI`, `MONGODB_DB_DEV`, `MONGODB_DB_PROD`, `BETTER_AUTH_URL` (issuer/JWKS base), `JWT_AUDIENCE`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `STRIPE_SECRET_KEY` (test/sandbox), `GEMINI_API_KEY`, `GEMINI_MODEL`.
+- **Frontend (`frontend/.env.local`):** `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_CONTACT_*` / social URLs, `MONGODB_URI`, `MONGODB_DB_DEV`, `MONGODB_DB_PROD`, `BETTER_AUTH_URL`, `CLIENT_URLS` (trusted origins), `BETTER_AUTH_SECRET`, `JWT_AUDIENCE`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_*` (bootstrap only).
+- **SSLCommerz sandbox:** not implemented (payments use Stripe test mode). No SSLCommerz env vars required.
+
+## Workflow (end-to-end)
+Catalog/area (admin) → customer submits multi-item pickup request → admin approves & assigns operator (or rejects with reason) → operator schedules → collects (actual weights + proof) → confirms final fee (server-calculated, frozen prices) → customer pays (Stripe test checkout, verified) → operator records recycling per item → completes request. Notifications and dashboards update from real records.
+
+## Tests / checks
+Run from the package directory:
+- **Backend:** `npm run lint` · `npm run typecheck` · `npm test` · `npm run build`
+  - `npm test` runs `node --import tsx --test test/*.test.mjs`. DB-gated tests (replica set) are skipped unless the relevant env is set (`PAYMENT_TEST_MONGODB_URI`, `TRACKING_TEST_MONGODB_URI`, `ADMIN_REVIEW_TEST_MONGODB_URI`, `PICKUP_TEST_MONGODB_URI`). `backend/test/e2e-flow.test.mjs` covers the full catalog→completion flow + permission/edge cases on an isolated DB with sandboxed payments (skips without replica-set env). No production data.
+- **Frontend:** `npm run lint` · `npm run typecheck` · `npm run build` (and `npm run test:auth` with `AUTH_TEST_MONGODB_URI` disposable replica set).
+
+## Deployment (exact remaining steps — no deploy access from this environment)
+
+### Backend (Render web service) — recommended
+1. Create a Render Web Service from this repo, **root directory `backend/`**.
+2. Build command: `npm ci && npm run build`. Start command: `npm run start` (runs `node dist/server.js`).
+3. Set env vars (Production): `NODE_ENV=production`, `PORT` (Render provides), `MONGODB_URI` (Atlas), `MONGODB_DB_PROD` (+ `MONGODB_DB_DEV` if desired), `BETTER_AUTH_URL` = exact frontend origin (e.g. `https://<app>.vercel.app`), `JWT_AUDIENCE` (match frontend), `CLIENT_URL` = exact frontend origin, `CLIENT_URLS` = comma-separated approved origins/previews (no wildcards), `CLOUDINARY_*`, `STRIPE_SECRET_KEY` (test `sk_test_...`), `GEMINI_API_KEY`/`GEMINI_MODEL`.
+4. Confirm health: `GET https://<backend>/api/health` returns `{ "status": "ok" }`.
+5. (Optional alternative) Vercel serverless for the API would require adapting the Express app to a Vercel function handler; Render is the direct fit for the current `listen()` server.
+
+### Frontend (Vercel)
+1. Import the repo in Vercel, **root directory `frontend/`**, framework Next.js (defaults fine). Build: `npm run build`.
+2. Set env vars: `NEXT_PUBLIC_API_URL` = deployed backend origin, `BETTER_AUTH_URL` = exact frontend origin, `BETTER_AUTH_SECRET` (strong random, >=32 chars), `JWT_AUDIENCE` (match backend), `MONGODB_URI`/`MONGODB_DB_*` (same Atlas), `GOOGLE_CLIENT_ID/SECRET`, `CLIENT_URLS` (approved preview origins, exact), contact/social `NEXT_PUBLIC_*` as needed.
+3. **Google OAuth:** in Google Cloud Console add authorized redirect URI `https://<frontend-host>/api/auth/callback/google` (and each approved preview host). Set preview `BETTER_AUTH_URL` to that exact preview origin.
+4. **CORS/trusted origins:** ensure backend `CLIENT_URL`/`CLIENT_URLS` include the exact frontend (and preview) origins; frontend `CLIENT_URLS` mirrors trusted origins for Better Auth.
+5. **Stripe (sandbox):** use test keys; success/cancel return to frontend (`/dashboard/payments/success|cancel`) — no public webhook required by current flow (verification is session-based). Keep `STRIPE_SECRET_KEY` server-side only.
+
+### Post-deploy verification (run against deployed URLs)
+- `GET /api/health` on backend.
+- Auth: register/login, Google sign-in, session refresh, logout; confirm JWT-protected API calls succeed and 401s surface re-auth.
+- Role dashboards (admin/operator/customer) load real data.
+- Uploads (category/avatar/proof) via configured Cloudinary.
+- Sandbox checkout (Stripe test card) + payment history/totals.
+- AI chat response.
+- Full pickup flow through to completion (or run `e2e-flow.test.mjs` against a disposable replica-set env).
+
+## Screenshots
+No screenshots are committed in this repository. Add captured images under `docs/screenshots/` and reference them here when available.
+
+## Notes
+- Secrets are ignored (`.env*` ignored, `.env.example` tracked). Do not commit real credentials.
+- No Mongoose/Zod/TanStack/Multer/Sonner introduced; manual validation and native MongoDB driver used.

@@ -1,4 +1,4 @@
-import { checkout } from "./payments/checkout.js";
+﻿import { checkout } from "./payments/checkout.js";
 import { app } from "./app.js";
 import { connectDatabase } from "./db.js";
 
@@ -41,3 +41,4 @@ start().catch(() => {
   console.error("Database startup failed. Check MONGODB_URI, database names, connectivity and index permissions.");
   process.exitCode = 1;
 });
+

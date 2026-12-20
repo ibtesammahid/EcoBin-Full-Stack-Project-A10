@@ -1,4 +1,4 @@
-import { mongodbAdapter } from "@better-auth/mongo-adapter";
+﻿import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { jwt } from "better-auth/plugins";
@@ -20,6 +20,7 @@ export async function openAuth(bootstrapEmail?: string, bootstrapRole: "ADMIN" |
     const auth = betterAuth({
       appName: "ECOBIN",
       baseURL: env.BETTER_AUTH_URL,
+      trustedOrigins: [env.BETTER_AUTH_URL, ...(env.CLIENT_URLS ?? "").split(",").map((v) => v.trim()).filter(Boolean)],
       secret: env.BETTER_AUTH_SECRET,
       database: mongodbAdapter(db, { client }),
       emailAndPassword: { enabled: true, autoSignIn, minPasswordLength: MIN_PASSWORD_LENGTH, maxPasswordLength: MAX_PASSWORD_LENGTH },
@@ -90,3 +91,4 @@ export function getAuth() {
   });
   return runtime.ecobinAuth;
 }
+
