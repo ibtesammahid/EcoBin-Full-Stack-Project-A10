@@ -46,7 +46,7 @@ Prereqs: Node 24+, npm, a MongoDB replica set (Atlas works), Cloudinary product 
 5. **Bootstrap an admin (one-time, private):** from `frontend/` set `ADMIN_*` in `.env.local` then `npm run bootstrap:admin` (remove creds after).
 
 ## Environment variables (coverage)
-- **Backend (`backend/.env`):** `PORT`, `NODE_ENV`, `CLIENT_URL`, `CLIENT_URLS` (exact comma-separated origins/CORS), `MONGODB_URI`, `MONGODB_DB_DEV`, `MONGODB_DB_PROD`, `BETTER_AUTH_URL` (issuer/JWKS base), `JWT_AUDIENCE`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `STRIPE_SECRET_KEY` (test/sandbox), `GEMINI_API_KEY`, `GEMINI_MODEL`.
+- **Backend (`backend/.env`):** `PORT`, `NODE_ENV`, `CLIENT_URL`, `CLIENT_URLS` (exact comma-separated origins/CORS), `MONGODB_URI`, `MONGODB_DB_DEV`, `MONGODB_DB_PROD`, `BETTER_AUTH_URL` (issuer/JWKS base), `JWT_AUDIENCE`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `STRIPE_SECRET_KEY` (test/sandbox), `CRON_SECRET` (protects reconciliation cron), `GEMINI_API_KEY`, `GEMINI_MODEL`.
 - **Frontend (`frontend/.env.local`):** `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_CONTACT_*` / social URLs, `MONGODB_URI`, `MONGODB_DB_DEV`, `MONGODB_DB_PROD`, `BETTER_AUTH_URL`, `CLIENT_URLS` (trusted origins), `BETTER_AUTH_SECRET`, `JWT_AUDIENCE`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_*` (bootstrap only).
 - **SSLCommerz sandbox:** not implemented (payments use Stripe test mode). No SSLCommerz env vars required.
 
@@ -59,21 +59,25 @@ Run from the package directory:
   - `npm test` runs `node --import tsx --test test/*.test.mjs`. DB-gated tests (replica set) are skipped unless the relevant env is set (`PAYMENT_TEST_MONGODB_URI`, `TRACKING_TEST_MONGODB_URI`, `ADMIN_REVIEW_TEST_MONGODB_URI`, `PICKUP_TEST_MONGODB_URI`). `backend/test/e2e-flow.test.mjs` covers the full catalog→completion flow + permission/edge cases on an isolated DB with sandboxed payments (skips without replica-set env). No production data.
 - **Frontend:** `npm run lint` · `npm run typecheck` · `npm run build` (and `npm run test:auth` with `AUTH_TEST_MONGODB_URI` disposable replica set).
 
-## Deployment (exact remaining steps — no deploy access from this environment)
+## Deployment (Vercel-compatible, two separate Vercel projects)
 
-### Backend (Render web service) — recommended
-1. Create a Render Web Service from this repo, **root directory `backend/`**.
-2. Build command: `npm ci && npm run build`. Start command: `npm run start` (runs `node dist/server.js`).
-3. Set env vars (Production): `NODE_ENV=production`, `PORT` (Render provides), `MONGODB_URI` (Atlas), `MONGODB_DB_PROD` (+ `MONGODB_DB_DEV` if desired), `BETTER_AUTH_URL` = exact frontend origin (e.g. `https://<app>.vercel.app`), `JWT_AUDIENCE` (match frontend), `CLIENT_URL` = exact frontend origin, `CLIENT_URLS` = comma-separated approved origins/previews (no wildcards), `CLOUDINARY_*`, `STRIPE_SECRET_KEY` (test `sk_test_...`), `GEMINI_API_KEY`/`GEMINI_MODEL`.
-4. Confirm health: `GET https://<backend>/api/health` returns `{ "status": "ok" }`.
-5. (Optional alternative) Vercel serverless for the API would require adapting the Express app to a Vercel function handler; Render is the direct fit for the current `listen()` server.
+### Backend (Vercel project)
+1. Import the repo in Vercel as a **separate project** with **Root Directory `backend/`**.
+2. Vercel detects `backend/vercel.json` (routes requests to `api/index.ts`, Node runtime). Build locally with `npm run build` (`tsc`).
+3. Set env vars: `NODE_ENV=production`, `MONGODB_URI` (Atlas replica set), `MONGODB_DB_PROD`/`MONGODB_DB_DEV`, `BETTER_AUTH_URL` = exact frontend origin, `JWT_AUDIENCE` (match frontend), `CLIENT_URL`/`CLIENT_URLS` = exact allowed origins (no wildcards), `CLOUDINARY_*`, `STRIPE_SECRET_KEY` (test `sk_test_...`), `CRON_SECRET` (long random), `GEMINI_API_KEY`/`GEMINI_MODEL`.
+4. Confirm: `GET https://<backend>/api/health` -> `{"status":"ok"}`.
 
-### Frontend (Vercel)
-1. Import the repo in Vercel, **root directory `frontend/`**, framework Next.js (defaults fine). Build: `npm run build`.
-2. Set env vars: `NEXT_PUBLIC_API_URL` = deployed backend origin, `BETTER_AUTH_URL` = exact frontend origin, `BETTER_AUTH_SECRET` (strong random, >=32 chars), `JWT_AUDIENCE` (match backend), `MONGODB_URI`/`MONGODB_DB_*` (same Atlas), `GOOGLE_CLIENT_ID/SECRET`, `CLIENT_URLS` (approved preview origins, exact), contact/social `NEXT_PUBLIC_*` as needed.
-3. **Google OAuth:** in Google Cloud Console add authorized redirect URI `https://<frontend-host>/api/auth/callback/google` (and each approved preview host). Set preview `BETTER_AUTH_URL` to that exact preview origin.
-4. **CORS/trusted origins:** ensure backend `CLIENT_URL`/`CLIENT_URLS` include the exact frontend (and preview) origins; frontend `CLIENT_URLS` mirrors trusted origins for Better Auth.
-5. **Stripe (sandbox):** use test keys; success/cancel return to frontend (`/dashboard/payments/success|cancel`) — no public webhook required by current flow (verification is session-based). Keep `STRIPE_SECRET_KEY` server-side only.
+### Frontend (Vercel project)
+1. Import the repo as a **separate project** with **Root Directory `frontend/`** (Next.js). Build: `npm run build`.
+2. Set env vars: `NEXT_PUBLIC_API_URL` = backend origin, `BETTER_AUTH_URL` = exact frontend origin, `BETTER_AUTH_SECRET` (>=32 chars), `JWT_AUDIENCE` (match backend), `MONGODB_URI`/`MONGODB_DB_*`, `GOOGLE_CLIENT_ID/SECRET`, `CLIENT_URLS` (exact previews), contact/social `NEXT_PUBLIC_*`.
+3. **Google OAuth:** register redirect `https://<frontend-host>/api/auth/callback/google` (and each approved preview).
+4. **CORS/trusted origins:** backend `CLIENT_URL/CLIENT_URLS` must include the exact frontend/preview origins; frontend `CLIENT_URLS` mirrors Better Auth trusted origins.
+
+### Stripe reconciliation (no webhooks; Vercel Hobby safe)
+- No in-process `setInterval` scheduler (serverless-safe). Reconciliation endpoint: `GET /api/cron/reconcile-payments`.
+- Auth: `Authorization: Bearer ${CRON_SECRET}`. Missing/invalid secret -> `401`. Runs bounded, idempotent `checkout.sweep({}, 25)` (safe to repeat/concurrent; atomic/idempotent payment updates).
+- **External cron (required on Vercel Hobby, per-minute Vercel Cron not supported):** configure a cron service (e.g. cron-job.org) to call `GET https://<backend>/api/cron/reconcile-payments` every minute with header `Authorization: Bearer <CRON_SECRET>`. Do **not** add a per-minute Vercel Cron schedule.
+- Verification remains server-side (Stripe is the source of truth): success redirect calls `/api/payments/verify`; payment history/details re-run reconciliation. Browser redirects are never trusted. Ownership/amount/currency checks and duplicate-payment prevention remain enforced.
 
 ### Post-deploy verification (run against deployed URLs)
 - `GET /api/health` on backend.
@@ -90,3 +94,4 @@ No screenshots are committed in this repository. Add captured images under `docs
 ## Notes
 - Secrets are ignored (`.env*` ignored, `.env.example` tracked). Do not commit real credentials.
 - No Mongoose/Zod/TanStack/Multer/Sonner introduced; manual validation and native MongoDB driver used.
+
