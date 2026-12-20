@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import { chatRouter } from "./routes/chat.js";
 import { collectionRequestRouter } from "./routes/collection-requests.js";
 import { adminCategoryRouter, categoryRouter } from "./routes/categories.js";
 import { adminAreaRouter, areaRouter } from "./routes/areas.js";
@@ -22,6 +23,7 @@ export const app = express();
 app.use(createCorsMiddleware());
 app.use("/api/uploads", uploadRouter);
 app.use(express.json());
+app.use("/api/ai", chatRouter);
 app.use("/api/users", profileRouter);
 
 app.get("/api/health", (_request, response) => {
