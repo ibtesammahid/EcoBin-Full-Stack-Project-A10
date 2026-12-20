@@ -1,9 +1,9 @@
+import { pagination, listResult, direction as sortDirection } from "../http/list.js";
 import { Router } from "express";
 import type { Filter } from "mongodb";
 import { authenticate, authenticatedUserId, requireRole, userIdFilter } from "../auth/jwt.js";
 import { connectDatabase } from "../db.js";
 import { businessId, enumValue, objectFields } from "../http/validation.js";
-import { positiveInteger } from "../categories/validation.js";
 import { InputError, HttpError } from "../http/errors.js";
 import { liveRequestContext } from "../requests/context.js";
 import { transitionCollectionRequest } from "../requests/transitions.js";
@@ -17,7 +17,7 @@ adminRequestsRouter.use(authenticate, requireRole("ADMIN"), (_req, res, next) =>
 
 // GET /api/admin/requests - List with search/filter/sort/paginate
 adminRequestsRouter.get("/", async (req, res) => {
-  const { q = "", status, paymentStatus, sort = "newest", page = "1", pageSize = "20" } = req.query;
+  const { q = "", status, paymentStatus, sort = "newest" } = req.query;
 
   if (typeof q !== "string" || q.length > 100) {
     throw new InputError("q", "Enter a request number of up to 100 characters.");
@@ -36,9 +36,8 @@ adminRequestsRouter.get("/", async (req, res) => {
   if (status !== undefined) filter.status = enumValue(status, "status", requestStatuses);
   if (paymentStatus !== undefined) filter.paymentStatus = enumValue(paymentStatus, "paymentStatus", paymentStatuses);
 
-  const direction = enumValue(sort, "sort", ["newest", "oldest"]) === "oldest" ? 1 : -1;
-  const pageNum = positiveInteger(page, "page", 1, 1000000);
-  const pageSizeNum = positiveInteger(pageSize, "pageSize", 10, 50);
+  const direction = sortDirection(sort);
+  const { page: pageNum, pageSize: pageSizeNum } = pagination(req.query, 20);
 
   const { collections } = await connectDatabase();
   const [requests, total] = await Promise.all([
@@ -50,7 +49,7 @@ adminRequestsRouter.get("/", async (req, res) => {
     collections.collectionRequests.countDocuments(filter)
   ]);
 
-  res.json({ requests, total, page: pageNum, pageSize: pageSizeNum });
+  res.json({ requests, ...listResult(requests, pageNum, pageSizeNum, total) });
 });
 
 // GET /api/admin/requests/:id - Detail view

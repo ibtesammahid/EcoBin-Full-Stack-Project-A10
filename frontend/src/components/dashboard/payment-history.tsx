@@ -1,11 +1,12 @@
 "use client";
 
+import { useListQuery, ListControls, ListPages } from "@/components/shared/list-controls";
+
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
 import { StatCard } from "@/components/shared/stat-card";
 import { PaymentBadge } from "@/components/shared/status-badge";
 import { EmptyState, ErrorMessage } from "@/components/shared/feedback";
@@ -74,17 +75,9 @@ function PaymentDetails({ id }: { id: string }) {
 }
 
 export function PaymentHistory({ overview = false }: { overview?: boolean }) {
-  const [input, setInput] = useState("");
-  const [q, search] = useState("");
-  const [status, filter] = useState("");
-  const [page, setPage] = useState(1);
+  const list = useListQuery("newest");
   const [id, select] = useState("");
-  const params = new URLSearchParams({
-    q,
-    page: String(page),
-    pageSize: overview ? "1" : "10",
-    ...(status && { status }),
-  });
+  const params = overview ? "limit=1" : list.params;
   const { data, error } = usePaymentRead<History>("my?" + params);
   return (
     <section className="space-y-5">
@@ -95,35 +88,7 @@ export function PaymentHistory({ overview = false }: { overview?: boolean }) {
           View payment history
         </Link>
       ) : (
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            search(input.trim());
-            setPage(1);
-          }}
-        >
-          <label>
-            Request number or transaction ID
-            <Input value={input} maxLength={100} onChange={(e) => setInput(e.target.value)} />
-          </label>
-          <Button type="submit">Search</Button>
-          <label>
-            Status{" "}
-            <select
-              value={status}
-              onChange={(e) => {
-                filter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All statuses</option>
-              {["PAID", "PENDING", "UNPAID", "FAILED"].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
-        </form>
+        <ListControls list={list} label="Request number or transaction ID" statuses={["PAID", "PENDING", "UNPAID", "FAILED"]} />
       )}
       {error ? (
         <ErrorMessage>{error}</ErrorMessage>
@@ -153,17 +118,7 @@ export function PaymentHistory({ overview = false }: { overview?: boolean }) {
                 </article>
               ))}
             </div>
-            <nav aria-label="Payment pages" className="flex items-center gap-3">
-              <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-                Previous
-              </Button>
-              <span>
-                Page {page} of {Math.max(1, Math.ceil(data.total / data.pageSize))}
-              </span>
-              <Button disabled={page * data.pageSize >= data.total} onClick={() => setPage(page + 1)}>
-                Next
-              </Button>
-            </nav>
+            <ListPages page={list.page} totalPages={Math.ceil(data.total / data.pageSize)} />
           </>
         )
       )}

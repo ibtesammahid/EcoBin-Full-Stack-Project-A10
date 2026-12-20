@@ -1,12 +1,12 @@
 "use client";
 
+import { useListQuery, ListControls, ListPages } from "@/components/shared/list-controls";
+
 import Image from "next/image";
-import { useEffect, useState, type FormEvent } from "react";
-import { AlertTriangle, Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertTriangle, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { EmptyState, ErrorMessage } from "@/components/shared/feedback";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -16,7 +16,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { apiFetch } from "@/lib/api-client";
 import { CategoryFormDialog, type CategoryRecord } from "@/components/admin/category-form-dialog";
 
-const pageSize = 10;
 
 type CategoryList = { categories: CategoryRecord[]; page: number; total: number; totalPages: number };
 
@@ -31,10 +30,8 @@ function formatPrice(value: number) {
 }
 
 export function CategoryManagement() {
-  const [page, setPage] = useState(1);
-  const [queryInput, setQueryInput] = useState("");
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
+  const list = useListQuery("asc");
+  const { page, query, status, params, setPage } = list;
   const [snapshot, setSnapshot] = useState<{ key: string; value: CategoryList } | null>(null);
   const [loadFailure, setLoadFailure] = useState<{ key: string; message: string } | null>(null);
   const [busyId, setBusyId] = useState("");
@@ -48,7 +45,7 @@ export function CategoryManagement() {
   const [detailsError, setDetailsError] = useState("");
   const [deleteCandidate, setDeleteCandidate] = useState<CategoryRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const queryKey = JSON.stringify([page, pageSize, query, status, refresh]);
+  const queryKey = JSON.stringify([params, refresh]);
   const currentList = snapshot?.key === queryKey ? snapshot.value : null;
   const categories = currentList?.categories ?? [];
   const total = currentList?.total ?? 0;
@@ -59,8 +56,6 @@ export function CategoryManagement() {
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
-      const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize), status });
-      if (query) params.set("q", query);
       try {
         const response = await apiFetch(`/api/admin/categories?${params}`, { signal: controller.signal });
         const result = await jsonResult(response) as CategoryList;
@@ -68,20 +63,14 @@ export function CategoryManagement() {
         if (controller.signal.aborted) return;
         setSnapshot({ key: queryKey, value: result });
         setLoadFailure(null);
-        if (result.totalPages > 0 && page > result.totalPages) setPage(result.totalPages);
+        if (page > Math.max(1, result.totalPages)) setPage(Math.max(1, result.totalPages));
       } catch (cause) {
         if (!controller.signal.aborted) setLoadFailure({ key: queryKey, message: cause instanceof Error ? cause.message : "Could not load categories." });
       }
     }
     void load();
     return () => controller.abort();
-  }, [page, query, queryKey, refresh, status]);
-
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setQuery(queryInput.trim());
-  }
+  }, [page, params, queryKey, setPage]);
 
   function createCategory() {
     setEditing(null);
@@ -156,20 +145,7 @@ export function CategoryManagement() {
       <Button type="button" className="min-h-11 shrink-0" onClick={createCategory}><Plus aria-hidden="true" />Add category</Button>
     </header>
 
-    <form onSubmit={search} className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-[minmax(12rem,1fr)_12rem_auto] sm:items-end">
-      <div className="space-y-2">
-        <Label htmlFor="category-search">Search categories</Label>
-        <Input id="category-search" value={queryInput} maxLength={100} onChange={event => setQueryInput(event.target.value)} placeholder="Name, description or example" />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="category-status">Status</Label>
-        <select id="category-status" value={status} onChange={event => { setStatus(event.target.value as typeof status); setPage(1); }}
-          className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          <option value="all">All categories</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
-        </select>
-      </div>
-      <Button type="submit" variant="outline" className="h-10"><Search aria-hidden="true" />Search</Button>
-    </form>
+    <ListControls list={list} label="Name, description or example" statuses={["active", "inactive"]} alphabetical />
 
     {error && <ErrorMessage>{error}</ErrorMessage>}
     {notice && <p className="text-sm font-medium text-primary" role="status">{notice}</p>}
@@ -199,13 +175,10 @@ export function CategoryManagement() {
           </TableRow>)}</TableBody>
         </Table>
         <div className="flex flex-col gap-3 px-2 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">{total} {total === 1 ? "category" : "categories"} · Page {page} of {Math.max(1, totalPages)}</p>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(current => current - 1)}>Previous</Button>
-            <Button type="button" variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(current => current + 1)}>Next</Button>
-          </div>
+          <p className="text-sm text-muted-foreground">{total} {total === 1 ? "category" : "categories"}</p>
+          <ListPages page={page} totalPages={totalPages} />
         </div>
-      </> : <EmptyState title="No categories found" description={query || status !== "all" ? "Try a different search or status filter." : "Create a category to make it available to customers."} action={<Button type="button" onClick={createCategory}>Add category</Button>} />}
+      </> : <EmptyState title="No categories found" description={query || status ? "Try a different search or status filter." : "Create a category to make it available to customers."} action={<Button type="button" onClick={createCategory}>Add category</Button>} />}
     </div>
 
     {formOpen && <CategoryFormDialog key={editing?.id ?? "new-category"} open category={editing} onOpenChange={setFormOpen} onSaved={() => setRefresh(value => value + 1)} />}

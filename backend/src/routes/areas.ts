@@ -1,3 +1,4 @@
+import { pagination, listResult, direction as sortDirection } from "../http/list.js";
 import { Router, type RequestHandler } from "express";
 import type { Filter, ObjectId, WithId } from "mongodb";
 import { authenticate, requireRole } from "../auth/jwt.js";
@@ -113,8 +114,8 @@ export function createAdminAreaRouter(
 
   router.get("/", async (request, response, next) => {
     try {
-      const page = integerParam(request.query.page, "page", 1, 1_000_000);
-      const pageSize = integerParam(request.query.pageSize, "pageSize", 10, 50);
+      const { page, pageSize } = pagination(request.query, 10);
+      const order = sortDirection(request.query.sort, "asc", "desc", "asc");
       const query = searchValue(request.query.q ?? request.query.search);
       const status = statusParam(request.query.status);
       const active = status === "all" ? undefined : status === "active";
@@ -122,9 +123,10 @@ export function createAdminAreaRouter(
       const { areas } = await collectionsProvider();
       const [total, records] = await Promise.all([
         areas.countDocuments(filter),
-        areas.find(filter).sort({ city: 1, name: 1 }).skip((page - 1) * pageSize).limit(pageSize).toArray(),
+        areas.find(filter).sort({ city: order, name: order, _id: order }).skip((page - 1) * pageSize).limit(pageSize).toArray(),
       ]);
-      response.json({ areas: records.map(serializeArea), page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
+      const data = records.map(serializeArea);
+      response.json({ areas: data, ...listResult(data, page, pageSize, total) });
     } catch (error) {
       next(error);
     }

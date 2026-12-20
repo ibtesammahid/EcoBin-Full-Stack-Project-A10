@@ -1,3 +1,4 @@
+import { pagination, listResult, direction as sortDirection } from "../http/list.js";
 import { Router, type RequestHandler } from "express";
 import type { Filter, ObjectId, WithId } from "mongodb";
 import { authenticate, requireRole } from "../auth/jwt.js";
@@ -105,8 +106,8 @@ export function createAdminCategoryRouter(
 
   router.get("/", async (request, response, next) => {
     try {
-      const page = positiveInteger(request.query.page, "page", 1, 1_000_000);
-      const pageSize = positiveInteger(request.query.pageSize, "pageSize", 10, 50);
+      const { page, pageSize } = pagination(request.query, 10);
+      const order = sortDirection(request.query.sort, "asc", "desc", "asc");
       const query = categorySearch(request.query.q ?? request.query.search);
       const status = categoryStatus(request.query.status);
       const active = status === "all" ? undefined : status === "active";
@@ -114,9 +115,10 @@ export function createAdminCategoryRouter(
       const { categories } = await collectionsProvider();
       const [total, records] = await Promise.all([
         categories.countDocuments(filter),
-        categories.find(filter).sort({ name: 1 }).skip((page - 1) * pageSize).limit(pageSize).toArray(),
+        categories.find(filter).sort({ name: order, _id: order }).skip((page - 1) * pageSize).limit(pageSize).toArray(),
       ]);
-      response.json({ categories: records.map(serializeCategory), page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
+      const data = records.map(serializeCategory);
+      response.json({ categories: data, ...listResult(data, page, pageSize, total) });
     } catch (error) {
       next(error);
     }

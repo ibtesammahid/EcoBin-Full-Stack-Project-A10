@@ -1,10 +1,12 @@
+import { pagination, listResult, direction as sortDirection } from "../http/list.js";
 import { Router, type RequestHandler } from "express";
 import type { ObjectId, WithId } from "mongodb";
 import { authenticate, authenticatedUserId, requireRole } from "../auth/jwt.js";
 import { connectDatabase } from "../db.js";
 import type { CollectionRequest, RequestItem } from "../domain.js";
 import { HttpError, InputError } from "../http/errors.js";
-import { businessId, objectFields } from "../http/validation.js";
+import { categorySearch } from "../categories/validation.js";
+import { businessId, enumValue, objectFields } from "../http/validation.js";
 import { liveRequestContext } from "../requests/context.js";
 import { transitionCollectionRequest } from "../requests/transitions.js";
 
@@ -67,11 +69,25 @@ const guard: RequestHandler[] = [
   },
 ];
 recyclingRouter.get("/recycling", ...guard, async (req, res) => {
+  const { page, pageSize } = pagination(req.query);
+  const order = sortDirection(req.query.sort, "oldest", "newest", "oldest");
+  const search = categorySearch(req.query.q);
+  const progress = req.query.status === undefined ? undefined : enumValue(req.query.status, "status", ["PENDING", "PROCESSED"]);
+  const pipeline = verifiedWork(authenticatedUserId(req));
+  const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
   const { collections } = await connectDatabase();
-  const requests = await collections.collectionRequests
-    .aggregate([...verifiedWork(authenticatedUserId(req)), { $sort: { paidAt: 1, _id: 1 } }])
-    .toArray();
-  res.json({ requests });
+  const [result] = await collections.collectionRequests.aggregate<{ data: CollectionRequest[]; count: { total: number }[] }>([
+    ...pipeline.slice(0, 1),
+    ...(search ? [{ $match: { $or: [{ requestNumber: regex }, { customerName: regex }] } }] : []),
+    ...(progress ? [{ $match: { "items.processingStatus": progress === "PENDING" ? "PENDING" : { $ne: "PENDING" } } }] : []),
+    ...pipeline.slice(1),
+    { $facet: {
+      data: [{ $sort: { paidAt: order, _id: order } }, { $skip: (page - 1) * pageSize }, { $limit: pageSize }],
+      count: [{ $count: "total" }],
+    } },
+  ]).toArray();
+  const data = result?.data ?? [];
+  res.json({ requests: data, ...listResult(data, page, pageSize, result?.count[0]?.total ?? 0) });
 });
 
 for (const action of ["recycling/:itemId", "complete"] as const) {

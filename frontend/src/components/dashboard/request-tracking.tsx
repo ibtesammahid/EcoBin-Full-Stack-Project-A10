@@ -1,5 +1,7 @@
 "use client";
 
+import { useListQuery, ListControls, ListPages } from "@/components/shared/list-controls";
+
 import { notificationStore } from "@/lib/notification-store";
 import { RecyclingProgress } from "@/components/shared/recycling-progress";
 import { PayButton, bdt } from "./payment-actions";
@@ -73,24 +75,11 @@ export function RequestList() { return <TrackingList/>; }
 export function TrackingList({workspace = "customer"}: {workspace?: Workspace}) {
   const admin = workspace === "admin";
   const view = requestViews[workspace];
-  const [paymentStatus,setPayment] = useState("");
-  const [input,setInput] = useState("");
-  const [query,setQuery] = useState("");
-  const [status,setStatus] = useState("");
-  const [sort,setSort] = useState("newest");
-  const [page,setPage] = useState(1);
-  const params = new URLSearchParams({q:query,sort,...(admin && paymentStatus && {paymentStatus}),page:String(page),...(status && {status})});
+  const list = useListQuery("newest");
+  const { params, page } = list;
   const {data,error} = useTracking<{requests:Summary[];total:number;pageSize:number}>((view.api + "?") + params);
   return <section className="space-y-5"><h1 className="text-page font-bold">{view.title}</h1>
-    <form className="flex flex-wrap items-end gap-3" onSubmit={e=>{e.preventDefault();setQuery(input.trim());setPage(1);}}>
-      <label>{admin ? "Request number or customer name" : "Request number"}<Input value={input} maxLength={100} onChange={e=>setInput(e.target.value)}/></label>
-      <Button type="submit">Search</Button>
-      <label>Status <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">All statuses</option>{statuses.map(s=><option key={s} value={s}>{s.replaceAll("_"," ").toLowerCase()}</option>)}</select></label>
-      {admin && <label>Payment <select value={paymentStatus} onChange={e=>{setPayment(e.target.value);setPage(1);}}>
-        <option value="">All payments</option>{["UNPAID","PENDING","PAID","FAILED"].map(value=><option key={value}>{value}</option>)}
-      </select></label>}
-      <label>Date <select value={sort} onChange={e=>{setSort(e.target.value);setPage(1);}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
-    </form>
+    <ListControls list={list} label={admin ? "Request number or customer name" : "Request number"} statuses={statuses} payment />
     {error ? <ErrorMessage>{error}</ErrorMessage> : !data ? <p role="status">Loading requests…</p> : <>
       {!data.requests.length && <p>No matching requests.</p>}
       {data.requests.map(r=><article key={r._id} className="space-y-2 rounded-xl border bg-card p-4">
@@ -98,11 +87,7 @@ export function TrackingList({workspace = "customer"}: {workspace?: Workspace}) 
         {workspace !== "customer" && <p>{r.customerName}</p>}<p>{date(r.createdAt)} · {r.items.map(i=>i.categoryName).join(", ")}</p>
         <Badges record={r}/><p>Estimated {money(r.estimatedFee)} · Final {money(r.finalFee)}</p>
       </article>)}
-      <nav aria-label="Request pages" className="flex items-center gap-3">
-        <Button disabled={page===1} onClick={()=>setPage(page-1)}>Previous</Button>
-        <span>Page {page} of {Math.max(1,Math.ceil(data.total/data.pageSize))}</span>
-        <Button disabled={page*data.pageSize>=data.total} onClick={()=>setPage(page+1)}>Next</Button>
-      </nav>
+      <ListPages page={page} totalPages={Math.ceil(data.total / data.pageSize)} />
     </>}
   </section>;
 }

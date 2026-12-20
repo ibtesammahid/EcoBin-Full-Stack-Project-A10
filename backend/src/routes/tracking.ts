@@ -1,12 +1,12 @@
+import { pagination, listResult, direction as sortDirection } from "../http/list.js";
 import { checkout } from "../payments/checkout.js";
 import { Router } from "express";
 import type { Filter } from "mongodb";
 import { authenticate, authenticatedUserId, requireRole, userIdFilter } from "../auth/jwt.js";
 import { connectDatabase } from "../db.js";
-import { requestStatuses, type CollectionRequest } from "../domain.js";
+import { requestStatuses, paymentStatuses, type CollectionRequest } from "../domain.js";
 import { HttpError, InputError } from "../http/errors.js";
 import { businessId, enumValue } from "../http/validation.js";
-import { positiveInteger } from "../categories/validation.js";
 import { liveRequestContext } from "../requests/context.js";
 import { transitionCollectionRequest } from "../requests/transitions.js";
 
@@ -23,16 +23,16 @@ function scopedRequests(role: "CUSTOMER" | "OPERATOR") {
     if (typeof q !== "string" || q.length > 100) throw new InputError("q", "Enter a request number of up to 100 characters.");
     if (q.trim()) filter.requestNumber = { $regex: q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
     if (status !== undefined) filter.status = enumValue(status, "status", requestStatuses);
-    const direction = enumValue(sort, "sort", ["oldest","newest"]) === "oldest" ? 1 : -1;
-    const page = positiveInteger(req.query.page, "page", 1, 1000000);
-    const pageSize = positiveInteger(req.query.pageSize, "pageSize", 10, 50);
+    if (req.query.paymentStatus !== undefined) filter.paymentStatus = enumValue(req.query.paymentStatus, "paymentStatus", paymentStatuses);
+    const direction = sortDirection(sort);
+    const { page, pageSize } = pagination(req.query);
     const { collections } = await connectDatabase();
     const [requests, total] = await Promise.all([
       collections.collectionRequests.find(filter, { projection: { customerName: 1, requestNumber: 1, createdAt: 1, estimatedFee: 1, finalFee: 1, status: 1, paymentStatus: 1, "items.categoryName": 1 } })
         .sort({ createdAt: direction, _id: direction }).skip((page-1)*pageSize).limit(pageSize).toArray(),
       collections.collectionRequests.countDocuments(filter),
     ]);
-    res.json({ requests, total, page, pageSize });
+    res.json({ requests, ...listResult(requests, page, pageSize, total) });
   });
   router.get("/:id", async (req, res) => {
     const id = businessId(req.params.id, "id");

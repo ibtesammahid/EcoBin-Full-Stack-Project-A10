@@ -1,7 +1,7 @@
+import { pagination, listResult, direction as sortDirection } from "../http/list.js";
 import { Router } from "express";
 import type { Filter, WithId } from "mongodb";
 import { authenticate, authenticatedUserId, requireRole } from "../auth/jwt.js";
-import { positiveInteger } from "../categories/validation.js";
 import { connectDatabase } from "../db.js";
 import { paymentStatuses, type Payment } from "../domain.js";
 import { InputError } from "../http/errors.js";
@@ -67,8 +67,8 @@ paymentsRouter.get("/my", async (req, res) => {
   const customerId = authenticatedUserId(req);
   const { q = "", status } = req.query;
   if (typeof q !== "string" || q.length > 100) throw new InputError("q", "Search up to 100 characters.");
-  const page = positiveInteger(req.query.page, "page", 1, 1000000);
-  const pageSize = positiveInteger(req.query.pageSize, "pageSize", 10, 50);
+  const { page, pageSize } = pagination(req.query);
+  const order = sortDirection(req.query.sort);
   const filter: Filter<Payment> = { customerId };
   if (status !== undefined) filter.status = enumValue(status, "status", paymentStatuses);
   if (q.trim()) {
@@ -82,7 +82,7 @@ paymentsRouter.get("/my", async (req, res) => {
   const [rows, total, paid] = await Promise.all([
     payments
       .find(filter)
-      .sort({ createdAt: -1, _id: -1 })
+      .sort({ createdAt: order, _id: order })
       .skip((page - 1) * pageSize)
       .limit(pageSize)
       .toArray(),
@@ -102,7 +102,8 @@ paymentsRouter.get("/my", async (req, res) => {
       ])
       .toArray(),
   ]);
-  res.json({ payments: rows.map(summary), total, page, pageSize, totalPaid: (paid[0]?.minor ?? 0) / 100 });
+  const data = rows.map(summary);
+  res.json({ payments: data, ...listResult(data, page, pageSize, total), totalPaid: (paid[0]?.minor ?? 0) / 100 });
 });
 paymentsRouter.get("/:id", async (req, res) => {
   const {

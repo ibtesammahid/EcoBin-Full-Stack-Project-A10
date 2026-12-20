@@ -1,10 +1,12 @@
 "use client";
 
+import { useListQuery, ListControls, ListPages } from "@/components/shared/list-controls";
+
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Eye, Pencil, Plus, Search, ShieldAlert, Trash2, UserRound } from "lucide-react";
+import { Eye, Pencil, Plus, ShieldAlert, Trash2, UserRound } from "lucide-react";
 import { EmptyState, ErrorMessage } from "@/components/shared/feedback";
 import { ImageUploader } from "@/components/shared/image-uploader";
 import { LoadingButton } from "@/components/shared/loading-button";
@@ -32,7 +34,6 @@ type Detail = { operator: Operator; assignments: Assignment[] };
 type CreateFields = { name: string; email: string; phone: string; password: string; confirmPassword: string; image: string };
 type EditFields = { name: string; phone: string; image: string };
 
-const pageSize = 10;
 
 async function jsonResult(response: Response) {
   const value = await response.json() as { error?: { message?: string; unresolvedRequests?: number }; [key: string]: unknown };
@@ -47,10 +48,8 @@ function formatDate(value?: string) {
 }
 
 export function OperatorManagement() {
-  const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState("");
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
+  const list = useListQuery("asc");
+  const { page, query, status, params, setPage } = list;
   const [snapshot, setSnapshot] = useState<{ key: string; value: OperatorList } | null>(null);
   const [loadError, setLoadError] = useState<{ key: string; message: string } | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -79,7 +78,7 @@ export function OperatorManagement() {
     return () => controller.abort();
   }, [refresh]);
 
-  const queryKey = JSON.stringify([page, pageSize, query, status, refresh]);
+  const queryKey = JSON.stringify([params, refresh]);
   const current = snapshot?.key === queryKey ? snapshot.value : null;
   const operators = current?.operators ?? [];
   const total = current?.total ?? 0;
@@ -90,8 +89,6 @@ export function OperatorManagement() {
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
-      const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize), status });
-      if (query) params.set("q", query);
       try {
         const response = await apiFetch(`/api/admin/operators?${params}`, { signal: controller.signal });
         const result = await jsonResult(response) as OperatorList;
@@ -99,20 +96,14 @@ export function OperatorManagement() {
         if (controller.signal.aborted) return;
         setSnapshot({ key: queryKey, value: result });
         setLoadError(null);
-        if (result.totalPages > 0 && page > result.totalPages) setPage(result.totalPages);
+        if (page > Math.max(1, result.totalPages)) setPage(Math.max(1, result.totalPages));
       } catch (cause) {
         if (!controller.signal.aborted) setLoadError({ key: queryKey, message: cause instanceof Error ? cause.message : "Could not load operators." });
       }
     }
     void load();
     return () => controller.abort();
-  }, [page, query, queryKey, refresh, status]);
-
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setQuery(searchInput.trim());
-  }
+  }, [page, params, queryKey, setPage]);
 
   async function viewDetails(operator: Operator) {
     setDetails({ operator, assignments: [] });
@@ -210,20 +201,7 @@ export function OperatorManagement() {
       <Button type="button" className="min-h-11 shrink-0" onClick={() => setCreateOpen(true)}><Plus aria-hidden="true" />Create operator</Button>
     </header>
 
-    <form onSubmit={search} className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-[minmax(12rem,1fr)_12rem_auto] sm:items-end">
-      <div className="space-y-2">
-        <Label htmlFor="operator-search">Search operators</Label>
-        <Input id="operator-search" value={searchInput} maxLength={100} onChange={event => setSearchInput(event.target.value)} placeholder="Name, email or phone" />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="operator-status">Status</Label>
-        <select id="operator-status" value={status} onChange={event => { setStatus(event.target.value as typeof status); setPage(1); }}
-          className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          <option value="all">All operators</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
-        </select>
-      </div>
-      <Button type="submit" variant="outline" className="h-10"><Search aria-hidden="true" />Search</Button>
-    </form>
+    <ListControls list={list} label="Name, email or phone" statuses={["active", "inactive"]} alphabetical />
 
     {error && <ErrorMessage>{error}</ErrorMessage>}
     {notice && <p className="text-sm font-medium text-primary" role="status">{notice}</p>}
@@ -261,13 +239,10 @@ export function OperatorManagement() {
           </TableRow>)}</TableBody>
         </Table>
         <div className="flex flex-col gap-3 px-2 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">{total} {total === 1 ? "operator" : "operators"} · Page {page} of {Math.max(1, totalPages)}</p>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</Button>
-            <Button type="button" variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</Button>
-          </div>
+          <p className="text-sm text-muted-foreground">{total} {total === 1 ? "operator" : "operators"}</p>
+          <ListPages page={page} totalPages={totalPages} />
         </div>
-      </> : <EmptyState title="No operators found" description={query || status !== "all" ? "Try a different search or status filter." : "Create an operator account to assign collection work."} action={<Button type="button" onClick={() => setCreateOpen(true)}>Create operator</Button>} />}
+      </> : <EmptyState title="No operators found" description={query || status ? "Try a different search or status filter." : "Create an operator account to assign collection work."} action={<Button type="button" onClick={() => setCreateOpen(true)}>Create operator</Button>} />}
     </div>
 
     <CreateOperatorDialog open={createOpen} onOpenChange={setCreateOpen} onSaved={name => { setNotice(`Operator account created for ${name}.`); setRefresh(value => value + 1); }} />

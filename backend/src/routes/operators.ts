@@ -1,4 +1,5 @@
-﻿import { Router, type RequestHandler } from "express";
+import { pagination, listResult, direction as sortDirection } from "../http/list.js";
+import { Router, type RequestHandler } from "express";
 import { ObjectId, type Filter, type WithId } from "mongodb";
 import { authenticate, authenticatedUserId, requireRole, userIdFilter } from "../auth/jwt.js";
 import { cloudinaryImageUrl } from "../cloudinary.js";
@@ -62,14 +63,6 @@ function parseSearch(value: unknown) {
   return value.trim();
 }
 
-function parsePage(value: unknown, field: string, fallback: number, max: number) {
-  if (value === undefined) return fallback;
-  if (typeof value !== "string" || !/^\d+$/.test(value)) throw new InputError(field, `Use a positive integer for ${field}.`);
-  const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > max) throw new InputError(field, `${field} must be between 1 and ${max}.`);
-  return parsed;
-}
-
 function parseStatus(value: unknown): "all" | "active" | "inactive" {
   if (value === undefined) return "all";
   if (value !== "all" && value !== "active" && value !== "inactive") throw new InputError("status", "Use all, active or inactive.");
@@ -115,8 +108,8 @@ export function createAdminOperatorRouter(runtimeProvider: RuntimeProvider = liv
 
   router.get("/", async (request, response, next) => {
     try {
-      const page = parsePage(request.query.page, "page", 1, 1_000_000);
-      const pageSize = parsePage(request.query.pageSize, "pageSize", 20, 50);
+      const { page, pageSize } = pagination(request.query, 20);
+      const order = sortDirection(request.query.sort, "asc", "desc", "asc");
       const query = parseSearch(request.query.q ?? request.query.search);
       const status = parseStatus(request.query.status);
       const runtime = await runtimeProvider();
@@ -125,7 +118,7 @@ export function createAdminOperatorRouter(runtimeProvider: RuntimeProvider = liv
       const [total, records] = await Promise.all([
         users.countDocuments(filter),
         users.find(filter, { projection: { name: 1, email: 1, phone: 1, image: 1, role: 1, isActive: 1, createdAt: 1, updatedAt: 1 } })
-          .sort({ name: 1 }).skip((page - 1) * pageSize).limit(pageSize).toArray(),
+          .sort({ name: order, _id: order }).skip((page - 1) * pageSize).limit(pageSize).toArray(),
       ]);
       const operators = await Promise.all(records.map(async record => {
         const id = record._id.toString();
@@ -135,7 +128,7 @@ export function createAdminOperatorRouter(runtimeProvider: RuntimeProvider = liv
         ]);
         return serializeOperator(record, assignedRequests, unresolvedRequests);
       }));
-      response.set("Cache-Control", "no-store").json({ operators, page, pageSize, total, totalPages: Math.ceil(total / pageSize) });
+      response.set("Cache-Control", "no-store").json({ operators, ...listResult(operators, page, pageSize, total) });
     } catch (error) {
       next(error);
     }

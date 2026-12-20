@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { Eye, MapPin, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useListQuery, ListControls, ListPages } from "@/components/shared/list-controls";
+
+import { useEffect, useState } from "react";
+import { Eye, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { EmptyState, ErrorMessage } from "@/components/shared/feedback";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -15,7 +15,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { apiFetch } from "@/lib/api-client";
 import { AreaFormDialog, type AreaRecord } from "@/components/admin/area-form-dialog";
 
-const pageSize = 10;
 type AreaList = { areas: AreaRecord[]; page: number; total: number; totalPages: number };
 
 async function jsonResult(response: Response) {
@@ -25,10 +24,8 @@ async function jsonResult(response: Response) {
 }
 
 export function AreaManagement() {
-  const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState("");
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
+  const list = useListQuery("asc");
+  const { page, query, status, params, setPage } = list;
   const [snapshot, setSnapshot] = useState<{ key: string; value: AreaList } | null>(null);
   const [loadError, setLoadError] = useState<{ key: string; message: string } | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -43,7 +40,7 @@ export function AreaManagement() {
   const [deleteCandidate, setDeleteCandidate] = useState<AreaRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const queryKey = JSON.stringify([page, pageSize, query, status, refresh]);
+  const queryKey = JSON.stringify([params, refresh]);
   const currentList = snapshot?.key === queryKey ? snapshot.value : null;
   const areas = currentList?.areas ?? [];
   const total = currentList?.total ?? 0;
@@ -54,8 +51,6 @@ export function AreaManagement() {
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
-      const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize), status });
-      if (query) params.set("q", query);
       try {
         const response = await apiFetch(`/api/admin/areas?${params}`, { signal: controller.signal });
         const result = await jsonResult(response) as AreaList;
@@ -63,20 +58,14 @@ export function AreaManagement() {
         if (controller.signal.aborted) return;
         setSnapshot({ key: queryKey, value: result });
         setLoadError(null);
-        if (result.totalPages > 0 && page > result.totalPages) setPage(result.totalPages);
+        if (page > Math.max(1, result.totalPages)) setPage(Math.max(1, result.totalPages));
       } catch (cause) {
         if (!controller.signal.aborted) setLoadError({ key: queryKey, message: cause instanceof Error ? cause.message : "Could not load service areas." });
       }
     }
     void load();
     return () => controller.abort();
-  }, [page, query, queryKey, refresh, status]);
-
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setQuery(searchInput.trim());
-  }
+  }, [page, params, queryKey, setPage]);
 
   function createArea() {
     setEditing(null);
@@ -148,20 +137,7 @@ export function AreaManagement() {
       <Button type="button" className="min-h-11 shrink-0" onClick={createArea}><Plus aria-hidden="true" />Add area</Button>
     </header>
 
-    <form onSubmit={search} className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-[minmax(12rem,1fr)_12rem_auto] sm:items-end">
-      <div className="space-y-2">
-        <Label htmlFor="area-search">Search areas</Label>
-        <Input id="area-search" value={searchInput} maxLength={100} onChange={event => setSearchInput(event.target.value)} placeholder="Name, city or description" />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="area-status">Status</Label>
-        <select id="area-status" value={status} onChange={event => { setStatus(event.target.value as typeof status); setPage(1); }}
-          className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          <option value="all">All areas</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
-        </select>
-      </div>
-      <Button type="submit" variant="outline" className="h-10"><Search aria-hidden="true" />Search</Button>
-    </form>
+    <ListControls list={list} label="Name, city or description" statuses={["active", "inactive"]} alphabetical orderLabel="City" />
 
     {error && <ErrorMessage>{error}</ErrorMessage>}
     {notice && <p className="text-sm font-medium text-primary" role="status">{notice}</p>}
@@ -183,13 +159,10 @@ export function AreaManagement() {
           </TableRow>)}</TableBody>
         </Table>
         <div className="flex flex-col gap-3 px-2 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">{total} {total === 1 ? "area" : "areas"} · Page {page} of {Math.max(1, totalPages)}</p>
-          <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(current => current - 1)}>Previous</Button>
-            <Button type="button" variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(current => current + 1)}>Next</Button>
-          </div>
+          <p className="text-sm text-muted-foreground">{total} {total === 1 ? "area" : "areas"}</p>
+          <ListPages page={page} totalPages={totalPages} />
         </div>
-      </> : <EmptyState title="No service areas found" description={query || status !== "all" ? "Try a different search or status filter." : "Add an area to make it available for customer pickup choices."} action={<Button type="button" onClick={createArea}>Add area</Button>} />}
+      </> : <EmptyState title="No service areas found" description={query || status ? "Try a different search or status filter." : "Add an area to make it available for customer pickup choices."} action={<Button type="button" onClick={createArea}>Add area</Button>} />}
     </div>
 
     {formOpen && <AreaFormDialog key={editing?.id ?? "new-area"} open area={editing} onOpenChange={setFormOpen} onSaved={() => setRefresh(value => value + 1)} />}

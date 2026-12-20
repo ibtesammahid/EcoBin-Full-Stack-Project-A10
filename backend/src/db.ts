@@ -1,4 +1,4 @@
-﻿import { MongoClient, type Collection, type Db, type Document, type IndexDescription } from "mongodb";
+﻿import { MongoClient, MongoServerError, type Collection, type Db, type Document, type IndexDescription } from "mongodb";
 import type { Area, Category, CollectionRequest, Notification, Payment, RecyclingCenter } from "./domain.js";
 
 export function databaseName(env: NodeJS.ProcessEnv) {
@@ -11,6 +11,10 @@ export function databaseName(env: NodeJS.ProcessEnv) {
 }
 
 export const requestIndexSpecs: IndexDescription[] = [
+  { key: { customerId: 1, createdAt: -1, _id: -1 } },
+  { key: { operatorId: 1, createdAt: -1, _id: -1 } },
+  { key: { createdAt: -1, _id: -1 } },
+  { key: { operatorId: 1, status: 1, paymentStatus: 1, paidAt: 1, _id: 1 } },
   { key: { requestNumber: 1 }, unique: true, name: "requestNumber_unique" },
   { key: { customerId: 1, createdAt: -1 }, name: "customer_history" },
   { key: { operatorId: 1, status: 1, createdAt: -1 }, name: "operator_work" },
@@ -41,7 +45,10 @@ function sameKey(left: Record<string, unknown>, right: Record<string, unknown>) 
 }
 
 async function ensureIndexes<T extends Document>(collection: Collection<T>, specs: IndexDescription[]) {
-  const existing = await collection.indexes();
+  const existing = await collection.indexes().catch((error: unknown) => {
+    if (error instanceof MongoServerError && error.code === 26) return [];
+    throw error;
+  });
   for (const spec of specs) {
     const key = spec.key as Record<string, unknown>;
     const match = existing.find((index) => sameKey(index.key as Record<string, unknown>, key));
@@ -66,11 +73,13 @@ async function openDatabase() {
     await db.command({ ping: 1 });
     const collections = businessCollections(db);
     const { categories, areas, recyclingCenters, collectionRequests, payments, notifications } = collections;
-    await ensureIndexes(categories, [{ key: { isActive: 1, name: 1 } }]);
-    await ensureIndexes(areas, [{ key: { isActive: 1, city: 1, name: 1 } }]);
+    await ensureIndexes(db.collection("user"), [{ key: { role: 1, name: 1, _id: 1 } }]);
+    await ensureIndexes(categories, [{ key: { name: 1, _id: 1 } }, { key: { isActive: 1, name: 1 } }]);
+    await ensureIndexes(areas, [{ key: { city: 1, name: 1, _id: 1 } }, { key: { isActive: 1, city: 1, name: 1 } }]);
     await ensureIndexes(recyclingCenters, [{ key: { isActive: 1, name: 1 } }]);
     await ensureIndexes(collectionRequests, requestIndexSpecs);
     await ensureIndexes(payments, [
+      { key: { customerId: 1, createdAt: -1, _id: -1 } },
       { key: { transactionId: 1 }, unique: true },
       { key: { checkoutSessionId: 1 }, unique: true, partialFilterExpression: { checkoutSessionId: { $type: "string" } } },
       { key: { gatewayTransactionId: 1 }, unique: true, partialFilterExpression: { gatewayTransactionId: { $type: "string" } } },

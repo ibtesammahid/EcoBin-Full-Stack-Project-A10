@@ -221,3 +221,17 @@ test("delete removes unused categories but deactivates referenced categories wit
   assert.equal((await unusedResponse.json()).action, "deleted");
   assert.equal(await collections.categories.findOne({ _id: unusedId }), null);
 });
+
+test("admin list combines filters, validates bounds and preserves the legacy response", async () => {
+  const read = query => fetch(base + "/api/admin/categories?" + query, { headers: adminHeaders() });
+  const query = "q=Cardboard&status=active&sort=desc&limit=1";
+  const first = await (await read(query)).json();
+  assert.deepEqual(first.meta, { page: 1, limit: 1, total: 1, totalPages: 1 });
+  assert.deepEqual(first.categories, first.data);
+  const next = await (await read(query + "&page=2")).json();
+  assert.deepEqual(next.data, []);
+  assert.deepEqual(next.meta, { ...first.meta, page: 2 });
+  for (const invalid of ["limit=51", "limit=0", "page=1000001", "page=-1", "sort=arbitrary"]) {
+    assert.equal((await read(invalid)).status, 400);
+  }
+});

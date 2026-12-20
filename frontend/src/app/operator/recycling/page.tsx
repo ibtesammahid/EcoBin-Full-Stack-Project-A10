@@ -1,5 +1,7 @@
 "use client";
 
+import { useListQuery, ListControls, ListPages } from "@/components/shared/list-controls";
+
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/api-client";
@@ -99,7 +101,12 @@ function SortForm({
 }
 
 export default function OperatorRecyclingPage() {
-  const [requests, setRequests] = useState<Work[]>();
+  const list = useListQuery("oldest");
+  const { params } = list;
+  const [result, setResult] = useState<{ key: string; requests: Work[]; totalPages: number }>();
+  const requests = result?.key === params ? result.requests : undefined;
+  const [failure, setFailure] = useState<{ key: string; message: string }>();
+  const loadError = failure?.key === params ? failure.message : "";
   const [centers, setCenters] = useState<Center[]>([]);
   const [error, setError] = useState("");
   const [centerError, setCenterError] = useState("");
@@ -108,15 +115,18 @@ export default function OperatorRecyclingPage() {
   const [revision, refresh] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    read<{ requests: Work[] }>("/api/operator/recycling", { signal: controller.signal })
+    read<{ requests: Work[]; totalPages: number }>("/api/operator/recycling?" + params, { signal: controller.signal })
       .then((data) => {
-        if (!controller.signal.aborted) setRequests(data.requests);
+        if (!controller.signal.aborted) {
+          setResult({ ...data, key: params });
+          setFailure(undefined);
+        }
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setError(e.message);
+        if (!controller.signal.aborted) setFailure({ key: params, message: e.message });
       });
     return () => controller.abort();
-  }, [revision]);
+  }, [revision, params]);
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
@@ -161,10 +171,11 @@ export default function OperatorRecyclingPage() {
   return (
     <section className="space-y-5">
       <h1 className="text-page font-bold">Sorting and recycling</h1>
+      <ListControls list={list} label="Request number or customer name" statuses={["PENDING", "PROCESSED"]} />
       {notice && <p role="status">{notice}</p>}
-      {(error || centerError) && (
+      {(error || loadError || centerError) && (
         <div>
-          <ErrorMessage>{error || centerError}</ErrorMessage>
+          <ErrorMessage>{error || loadError || centerError}</ErrorMessage>
           <Button
             variant="outline"
             onClick={() => {
@@ -176,7 +187,7 @@ export default function OperatorRecyclingPage() {
           </Button>
         </div>
       )}
-      {!requests && !error && <p role="status">Loading assigned work…</p>}
+      {!requests && !error && !loadError && <p role="status">Loading assigned work…</p>}
       {requests?.length === 0 && (
         <EmptyState
           title="No paid pickups to sort"
@@ -224,6 +235,7 @@ export default function OperatorRecyclingPage() {
           </LoadingButton>
         </article>
       ))}
+      {requests && <ListPages page={list.page} totalPages={result?.totalPages ?? 0} />}
     </section>
   );
 }
