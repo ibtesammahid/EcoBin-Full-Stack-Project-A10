@@ -40,7 +40,7 @@ export default function Home() {
             Arrange a pickup, track your requests and send recovered materials to registered recycling centers—all in one place.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button render={<Link href={exploreHref} />} className="min-h-11 px-5">
+            <Button nativeButton={false} render={<Link href={exploreHref} />} className="min-h-11 px-5">
               Explore services <ArrowRight aria-hidden="true" />
             </Button>
             <PickupLink variant="outline" className="min-h-11 px-5" />
@@ -94,7 +94,7 @@ export default function Home() {
       <Container className="space-y-8">
         <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <SectionHeading description="Active categories are loaded directly from the collection catalog.">Materials we collect</SectionHeading>
-          <Button variant="outline" render={<Link href="/waste-categories" />}>View all categories <ArrowRight aria-hidden="true" /></Button>
+          <Button variant="outline" nativeButton={false} render={<Link href="/waste-categories" />}>View all categories <ArrowRight aria-hidden="true" /></Button>
         </Reveal>
         <CategoryGallery limit={6} />
       </Container>
@@ -105,7 +105,7 @@ export default function Home() {
         <Reveal className="space-y-4">
           <SectionHeading description="Small habits make recycling safer and more useful for everyone.">Recycling education</SectionHeading>
           <p className="leading-8">Good sorting starts at home. Use the accepted examples on each category to decide what belongs in your pickup, and keep materials dry and loosely bundled.</p>
-          <Button variant="outline" render={<Link href="/about" />}>Read our approach <BookOpen aria-hidden="true" /></Button>
+          <Button variant="outline" nativeButton={false} render={<Link href="/about" />}>Read our approach <BookOpen aria-hidden="true" /></Button>
         </Reveal>
         <div className="space-y-3">{education.map(({ title, description }, index) => <Reveal key={title} delay={index * 0.06}>
           <article className="flex gap-3 rounded-xl border bg-card p-5">
@@ -130,8 +130,8 @@ export default function Home() {
           <SectionHeading description="Quick answers before you arrange a collection.">Frequently asked questions</SectionHeading>
           <p className="leading-7">Need more detail? The service and category pages explain each stage and the materials we accept.</p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" render={<Link href="/services" />}>Services</Button>
-            <Button variant="outline" render={<Link href="/privacy-policy" />}>Privacy policy</Button>
+            <Button variant="outline" nativeButton={false} render={<Link href="/services" />}>Services</Button>
+            <Button variant="outline" nativeButton={false} render={<Link href="/privacy-policy" />}>Privacy policy</Button>
           </div>
         </Reveal>
         <Reveal delay={0.08}><PublicFaq /></Reveal>

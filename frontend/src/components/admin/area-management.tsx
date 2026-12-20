@@ -93,6 +93,7 @@ export function AreaManagement() {
   }
 
   async function toggleActive(area: AreaRecord) {
+    if (area.isActive && !window.confirm("Deactivate " + area.name + "?")) return;
     setBusyId(area.id);
     setActionError("");
     setNotice("");
@@ -139,7 +140,7 @@ export function AreaManagement() {
 
     <ListControls list={list} label="Name, city or description" statuses={["active", "inactive"]} alphabetical orderLabel="City" />
 
-    {error && <ErrorMessage>{error}</ErrorMessage>}
+    {error && <ErrorMessage onRetry={loadError?.key === queryKey ? () => setRefresh(n => n + 1) : undefined}>{error}</ErrorMessage>}
     {notice && <p className="text-sm font-medium text-primary" role="status">{notice}</p>}
 
     <div className="rounded-2xl border bg-card p-2 sm:p-4">
@@ -162,7 +163,7 @@ export function AreaManagement() {
           <p className="text-sm text-muted-foreground">{total} {total === 1 ? "area" : "areas"}</p>
           <ListPages page={page} totalPages={totalPages} />
         </div>
-      </> : <EmptyState title="No service areas found" description={query || status ? "Try a different search or status filter." : "Add an area to make it available for customer pickup choices."} action={<Button type="button" onClick={createArea}>Add area</Button>} />}
+      </> : loadError?.key === queryKey ? null : <EmptyState title="No service areas found" description={query || status ? "Try a different search or status filter." : "Add an area to make it available for customer pickup choices."} action={<Button type="button" onClick={createArea}>Add area</Button>} />}
     </div>
 
     {formOpen && <AreaFormDialog key={editing?.id ?? "new-area"} open area={editing} onOpenChange={setFormOpen} onSaved={() => setRefresh(value => value + 1)} />}

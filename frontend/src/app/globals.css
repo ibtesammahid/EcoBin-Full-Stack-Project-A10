@@ -59,7 +59,7 @@
 
 :root {
   --heading: #102A22;
-  --body: #64748B;
+  --body: #617188;
   --background: #F5F9F6;
   --foreground: #617188;
   --card: #ffffff;
@@ -156,5 +156,31 @@
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
+  }
+}
+@layer base {
+  fieldset, main, section, article, label { min-inline-size: 0; }
+  select, input, textarea, img { max-inline-size: 100%; }
+  main, [role="dialog"], [role="alertdialog"] { overflow-wrap: anywhere; }
+  :focus-visible { scroll-margin-block: 5rem; }
+  :where(main, footer, header) :where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+[data-slot="dialog-content"], [data-slot="alert-dialog-content"] {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-slot="sheet-content"] { overflow-y: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

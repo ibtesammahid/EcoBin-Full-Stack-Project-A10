@@ -82,9 +82,10 @@ export function DashboardShell({ role, name, email, image, children }: {
   }
 
   return <div className="flex min-h-svh w-full flex-col bg-background">
+    <a href="#workspace-content" className="sr-only focus:not-sr-only focus:absolute focus:top-1 focus:left-1 focus:z-50 focus:rounded-md focus:bg-card focus:p-3">Skip to workspace</a>
     <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
-      <div className="flex min-h-16 w-full items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-h-16 w-full items-center justify-between gap-1 px-2 min-[375px]:gap-3 min-[375px]:px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-1 min-[375px]:gap-3">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <Button className="lg:hidden" type="button" variant="outline" size="icon" aria-label="Open dashboard navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}>
               <Menu aria-hidden="true" />
@@ -104,7 +105,7 @@ export function DashboardShell({ role, name, email, image, children }: {
           <span className="hidden border-l pl-3 text-sm font-medium text-muted-foreground sm:inline">{roleLabel} workspace</span>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-0.5 min-[375px]:gap-2 sm:gap-3">
           <NotificationBell />
           <Link href={profile} className="flex min-w-0 items-center gap-2 rounded-xl p-1.5 hover:bg-muted" aria-label={`Profile for ${name}`}>
             <Avatar>{image && <AvatarImage src={image} alt="" />}<AvatarFallback>{initials(name)}</AvatarFallback></Avatar>
@@ -122,7 +123,7 @@ export function DashboardShell({ role, name, email, image, children }: {
     </header>
 
     <div className="flex w-full flex-1">
-      <aside className="sticky top-16 hidden h-[calc(100svh-4rem)] w-64 shrink-0 flex-col border-r bg-card px-4 py-6 lg:flex">
+      <aside className="sticky top-16 hidden h-[calc(100svh-4rem)] w-64 shrink-0 flex-col overflow-y-auto border-r bg-card px-4 py-6 lg:flex">
         <p className="mb-4 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Workspace</p>
         <SidebarLinks role={role} />
         <div className="mt-auto border-t pt-4">
@@ -130,7 +131,7 @@ export function DashboardShell({ role, name, email, image, children }: {
           <p className="truncate px-3 pt-1 text-xs text-muted-foreground">{roleLabel}</p>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-gutter py-8 sm:py-10">{children}</main>
+      <main id="workspace-content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[100rem] flex-1 px-gutter pt-8 pb-24 sm:pt-10">{children}</main>
     </div>
   </div>;
 }

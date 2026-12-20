@@ -98,6 +98,7 @@ export function CategoryManagement() {
   }
 
   async function toggleActive(category: CategoryRecord) {
+    if (category.isActive && !window.confirm("Deactivate " + category.name + "?")) return;
     setBusyId(category.id);
     setActionError("");
     setNotice("");
@@ -147,7 +148,7 @@ export function CategoryManagement() {
 
     <ListControls list={list} label="Name, description or example" statuses={["active", "inactive"]} alphabetical />
 
-    {error && <ErrorMessage>{error}</ErrorMessage>}
+    {error && <ErrorMessage onRetry={loadFailure?.key === queryKey ? () => setRefresh(n => n + 1) : undefined}>{error}</ErrorMessage>}
     {notice && <p className="text-sm font-medium text-primary" role="status">{notice}</p>}
 
     <div className="rounded-2xl border bg-card p-2 sm:p-4">
@@ -178,7 +179,7 @@ export function CategoryManagement() {
           <p className="text-sm text-muted-foreground">{total} {total === 1 ? "category" : "categories"}</p>
           <ListPages page={page} totalPages={totalPages} />
         </div>
-      </> : <EmptyState title="No categories found" description={query || status ? "Try a different search or status filter." : "Create a category to make it available to customers."} action={<Button type="button" onClick={createCategory}>Add category</Button>} />}
+      </> : loadFailure?.key === queryKey ? null : <EmptyState title="No categories found" description={query || status ? "Try a different search or status filter." : "Create a category to make it available to customers."} action={<Button type="button" onClick={createCategory}>Add category</Button>} />}
     </div>
 
     {formOpen && <CategoryFormDialog key={editing?.id ?? "new-category"} open category={editing} onOpenChange={setFormOpen} onSaved={() => setRefresh(value => value + 1)} />}

@@ -14,7 +14,7 @@ import { notificationStore } from "@/lib/notification-store";
 import { bdt, PayButton, paymentApi, type PaymentRecord } from "./payment-actions";
 
 type History = { payments: PaymentRecord[]; total: number; totalPaid: number; pageSize: number };
-function usePaymentRead<T>(path: string): { data?: T; error?: string } {
+function usePaymentRead<T>(path: string): { data?: T; error?: string; retry: () => void } {
   const [revision, refresh] = useState(0);
   const key = path + "#" + revision;
   const [result, setResult] = useState<{ key: string; data?: T; error?: string }>();
@@ -42,12 +42,12 @@ function usePaymentRead<T>(path: string): { data?: T; error?: string } {
       });
     return () => controller.abort();
   }, [path, key]);
-  return result?.key === key ? result : {};
+  return { ...(result?.key === key ? result : {}), retry: () => refresh(n => n + 1) };
 }
 
 function PaymentDetails({ id }: { id: string }) {
-  const { data, error } = usePaymentRead<{ payment: PaymentRecord }>(id);
-  if (error) return <ErrorMessage>{error}</ErrorMessage>;
+  const { data, error, retry } = usePaymentRead<{ payment: PaymentRecord }>(id);
+  if (error) return <ErrorMessage onRetry={retry}>{error}</ErrorMessage>;
   if (!data) return <Skeleton className="h-20" />;
   const p = data.payment;
   return (
@@ -78,7 +78,7 @@ export function PaymentHistory({ overview = false }: { overview?: boolean }) {
   const list = useListQuery("newest");
   const [id, select] = useState("");
   const params = overview ? "limit=1" : list.params;
-  const { data, error } = usePaymentRead<History>("my?" + params);
+  const { data, error, retry } = usePaymentRead<History>("my?" + params);
   return (
     <section className="space-y-5">
       <h1 className="text-page font-bold">{overview ? "Customer dashboard" : "Payment history"}</h1>
@@ -91,7 +91,7 @@ export function PaymentHistory({ overview = false }: { overview?: boolean }) {
         <ListControls list={list} label="Request number or transaction ID" statuses={["PAID", "PENDING", "UNPAID", "FAILED"]} />
       )}
       {error ? (
-        <ErrorMessage>{error}</ErrorMessage>
+        <ErrorMessage onRetry={retry}>{error}</ErrorMessage>
       ) : !data ? (
         <Skeleton aria-label="Loading payments" className="h-24" />
       ) : (

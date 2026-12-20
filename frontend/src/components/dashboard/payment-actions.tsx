@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { notificationStore } from "@/lib/notification-store";
 import { LoadingButton } from "@/components/shared/loading-button";
@@ -42,7 +42,10 @@ export function refreshPayments() {
 export function PayButton({ requestId, label = "Pay now" }: { requestId: string; label?: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const starting = useRef(false);
   async function start() {
+    if (starting.current) return;
+    starting.current = true;
     setBusy(true);
     setMessage("");
     try {
@@ -62,6 +65,7 @@ export function PayButton({ requestId, label = "Pay now" }: { requestId: string;
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Checkout failed.");
     }
+    starting.current = false;
     setBusy(false);
   }
   return (
@@ -113,7 +117,7 @@ export function PaymentReturn({ cancel = false }: { cancel?: boolean }) {
   };
   return (
     <section className="max-w-xl space-y-4 rounded-xl border bg-card p-6">
-      <h1 className="text-section font-bold">
+      <h1 aria-live="polite" className="text-section font-bold">
         {payment
           ? title[payment.status]
           : error

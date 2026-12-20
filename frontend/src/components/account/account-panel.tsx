@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,7 @@ function Field({ label, registration, error, type = "text", autoComplete }: {
 export function AccountPanel({ mode }: { mode: "register" | "login" }) {
   const { data, isPending, refetch } = authClient.useSession();
   const signup = mode === "register";
+  const submitting = useRef(false);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -59,7 +60,9 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
   }, [isPending, router, user]);
   const phone = () => <Field label="Phone number" autoComplete="tel" type="tel" error={errors.phone?.message}
     registration={register("phone", { validate: value => validPhone(value) || "Enter a phone number with 7 to 15 digits." })} />;
-  const submit = handleSubmit(async fields => {
+  async function submit(fields: Fields) {
+    if (submitting.current || busy) return;
+    submitting.current = true;
     setMessage("");
     try {
       let result;
@@ -78,8 +81,10 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
       await refetch();
     } catch {
       setMessage("Could not reach the account service. Try again.");
+    } finally {
+      submitting.current = false;
     }
-  });
+  }
 
   async function accountAction() {
     setMessage("");
@@ -104,7 +109,7 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
       {isPending ? <p role="status">Checking your session…</p> : <>
         <h1 className="text-3xl font-semibold text-heading">{heading}</h1>
         {user && <p>Signed in as {user.name} · {user.role}</p>}
-        {(!user || needsPhone) && <form className="space-y-4" noValidate onSubmit={submit}>
+        {(!user || needsPhone) && <form className="space-y-4" noValidate onSubmit={event => void handleSubmit(submit)(event)}>
           {!user && signup && <Field label="Full name" autoComplete="name" error={errors.name?.message}
             registration={register("name", { validate: v => validName(v) || "Enter your full name (2 to 100 characters)." })} />}
           {!user && <Field label="Email" type="email" autoComplete="email" error={errors.email?.message}

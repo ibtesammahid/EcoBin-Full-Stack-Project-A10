@@ -28,6 +28,7 @@ interface Item { categoryId: string; weight: string; description: string; image:
 export default function RequestPickupPage() {
   const [categories, setCategories] = useState<PublicCategory[]>([]);
   const [areas, setAreas] = useState<PublicArea[]>([]);
+  const [revision, reload] = useState(0);
   const [ready, setReady] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [pickup, setPickup] = useState({ address: "", areaId: "", preferredDate: "", preferredTimeSlot: "", instructions: "" });
@@ -41,9 +42,14 @@ export default function RequestPickupPage() {
     const controller = new AbortController();
     Promise.all([catalog("/api/categories", parsePublicCategories, controller.signal), catalog("/api/areas", parseActiveAreas, controller.signal)])
       .then(([materials, locations]) => { setCategories(materials); setAreas(locations); setReady(true); })
-      .catch(() => { if (!controller.signal.aborted) setError("Could not load pickup options. Refresh to retry."); });
+      .catch(() => { if (!controller.signal.aborted) setError("Could not load pickup options. Please try again."); });
     return () => controller.abort();
-  }, []);
+  }, [revision]);
+  function retryOptions() {
+    setError("");
+    setReady(false);
+    reload(n => n + 1);
+  }
   const selected = items.map(item => ({ ...item, category: categories.find(c => c.id === item.categoryId)! }));
   const subtotal = (row: typeof selected[number]) => Math.round(Number(row.weight) * row.category.pricePerKg * 100) / 100;
   const area = areas.find(a => a.id === pickup.areaId);
@@ -76,9 +82,10 @@ export default function RequestPickupPage() {
   if (receipt) return <section role="status"><h1 className="text-page font-bold">Pickup requested</h1><p>Request {receipt.requestNumber}</p><p>Saved estimate: {money(receipt.estimatedFee)}</p></section>;
   return <section className="max-w-2xl space-y-5"><h1 className="text-page font-bold">Request a pickup</h1>
     <p aria-live="polite">Step {step + 1} of 4 · {steps[step]}</p>
-    <form onSubmit={advance} className="space-y-5 rounded-xl border bg-card p-6">
+    <form onSubmit={advance} className="space-y-5 rounded-xl border bg-card p-4 sm:p-6">
       {step === 0 && <fieldset className="grid gap-3"><legend>Select waste categories</legend>
-        {ready && !categories.length && <p>No active categories available.</p>}
+        {ready && (!categories.length || !areas.length) && <p role="status">{!categories.length ? "No active categories are available for pickup." : "No service areas are available for pickup."}</p>}
+        {(!ready && error || ready && (!categories.length || !areas.length)) && <Button type="button" variant="outline" onClick={retryOptions}>Reload pickup options</Button>}
         {!ready && !error && <p role="status">Loading options…</p>}
         {categories.map(c => <label key={c.id}><input type="checkbox" checked={items.some(i => i.categoryId === c.id)} onChange={e => setItems(e.target.checked ? [...items, { categoryId: c.id, weight: "", description: "", image: "" }] : items.filter(i => i.categoryId !== c.id))} /> {c.name} · {money(c.pricePerKg)}/kg</label>)}
       </fieldset>}
@@ -100,6 +107,6 @@ export default function RequestPickupPage() {
         <p>{pickup.address} · {area?.name} · {area?.city}</p><p>{pickup.preferredDate} · {pickup.preferredTimeSlot}</p><p>{pickup.instructions}</p></div>}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <div className="flex gap-3">{step > 0 && <Button type="button" variant="outline" disabled={busy} onClick={() => { setStep(step-1); setError(""); }}>Back</Button>}
-        <Button type="submit" disabled={busy || !ready}>{busy ? "Submitting…" : step === 3 ? "Submit request" : "Continue"}</Button></div>
+        <Button type="submit" disabled={busy || !ready || !areas.length || !categories.length}>{busy ? "Submitting…" : step === 3 ? "Submit request" : "Continue"}</Button></div>
     </form></section>;
 }

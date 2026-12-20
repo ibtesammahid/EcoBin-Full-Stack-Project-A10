@@ -54,8 +54,8 @@ export function WasteChat() {
   }
 
   return <Sheet open={open} onOpenChange={setOpen}>
-    <SheetTrigger render={<Button size="lg" className="fixed bottom-5 right-5 z-40 rounded-full shadow-lg" />}>
-      <MessageCircle aria-hidden="true" /> Waste assistant
+    <SheetTrigger render={<Button size="lg" className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40 rounded-full shadow-lg" />}>
+      <MessageCircle aria-hidden="true" /><span className="sr-only sm:not-sr-only">Waste assistant</span>
     </SheetTrigger>
     <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-md">
       <SheetHeader className="border-b pr-12">

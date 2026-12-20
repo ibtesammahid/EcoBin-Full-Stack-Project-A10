@@ -67,14 +67,16 @@ export function OperatorManagement() {
   const [assignmentError, setAssignmentError] = useState("");
   const [deleteCandidate, setDeleteCandidate] = useState<Operator | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [statsError, setStatsError] = useState("");
   const [stats, setStats] = useState<OperatorStats[] | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     apiFetch("/api/admin/operators/stats", { signal: controller.signal }).then(async (res) => {
       const body = await res.json() as { operators?: OperatorStats[] };
-      if (res.ok && Array.isArray(body.operators) && !controller.signal.aborted) setStats(body.operators);
-    }).catch(() => {});
+      if (!res.ok || !Array.isArray(body.operators)) throw new Error("Could not load operator statistics.");
+      if (!controller.signal.aborted) { setStats(body.operators); setStatsError(""); }
+    }).catch(() => { if (!controller.signal.aborted) setStatsError("Could not load operator statistics."); });
     return () => controller.abort();
   }, [refresh]);
 
@@ -154,6 +156,7 @@ export function OperatorManagement() {
   }
 
   async function toggleActive(operator: Operator) {
+    if (operator.isActive && !window.confirm("Deactivate " + operator.name + "?")) return;
     setBusyId(operator.id);
     setActionError("");
     setNotice("");
@@ -203,12 +206,12 @@ export function OperatorManagement() {
 
     <ListControls list={list} label="Name, email or phone" statuses={["active", "inactive"]} alphabetical />
 
-    {error && <ErrorMessage>{error}</ErrorMessage>}
+    {error && <ErrorMessage onRetry={loadError?.key === queryKey ? () => setRefresh(n => n + 1) : undefined}>{error}</ErrorMessage>}
     {notice && <p className="text-sm font-medium text-primary" role="status">{notice}</p>}
 
     <div className="rounded-2xl border bg-card p-4 sm:p-5 space-y-3">
       <div><h2 className="text-xl font-semibold">Operator performance</h2><p className="text-sm text-muted-foreground">Assigned/completed requests and actual collected/recycled kg per operator.</p></div>
-      {!stats ? <p className="text-sm text-muted-foreground" role="status">Loading operator stats?</p> : stats.length === 0 ? <EmptyState title="No operators yet" description="Operator stats will appear when operator accounts exist." /> : (
+      {statsError ? <ErrorMessage onRetry={() => { setStatsError(""); setRefresh(n => n + 1); }}>{statsError}</ErrorMessage> : !stats ? <p className="text-sm text-muted-foreground" role="status">Loading operator stats…</p> : stats.length === 0 ? <EmptyState title="No operators yet" description="Operator stats will appear when operator accounts exist." /> : (
         <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="py-2 pr-3">Operator</th><th className="py-2 pr-3">Assigned</th><th className="py-2 pr-3">Completed</th><th className="py-2 pr-3">Collected kg</th><th className="py-2">Recycled kg</th></tr></thead><tbody>
           {stats.map((row) => <tr key={row.id} className="border-b last:border-0"><td className="py-2 pr-3"><span className="font-medium">{row.name}</span><span className="block text-xs text-muted-foreground">{row.email}{row.isActive ? "" : " ? Inactive"}</span></td><td className="py-2 pr-3">{row.assigned}</td><td className="py-2 pr-3">{row.completed}</td><td className="py-2 pr-3">{row.collectedKg}</td><td className="py-2">{row.recycledKg}</td></tr>)}
         </tbody></table></div>
@@ -242,7 +245,7 @@ export function OperatorManagement() {
           <p className="text-sm text-muted-foreground">{total} {total === 1 ? "operator" : "operators"}</p>
           <ListPages page={page} totalPages={totalPages} />
         </div>
-      </> : <EmptyState title="No operators found" description={query || status ? "Try a different search or status filter." : "Create an operator account to assign collection work."} action={<Button type="button" onClick={() => setCreateOpen(true)}>Create operator</Button>} />}
+      </> : loadError?.key === queryKey ? null : <EmptyState title="No operators found" description={query || status ? "Try a different search or status filter." : "Create an operator account to assign collection work."} action={<Button type="button" onClick={() => setCreateOpen(true)}>Create operator</Button>} />}
     </div>
 
     <CreateOperatorDialog open={createOpen} onOpenChange={setCreateOpen} onSaved={name => { setNotice(`Operator account created for ${name}.`); setRefresh(value => value + 1); }} />

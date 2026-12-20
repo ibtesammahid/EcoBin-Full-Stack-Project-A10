@@ -57,7 +57,7 @@ export function PublicNavbar() {
     </Button>
   </> : isPending ? <span className="px-3 py-2 text-sm text-muted-foreground" role="status">Checking account…</span> : <>
     <Link className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted" href="/login">Login</Link>
-    <Button render={<Link href="/register" />} size="sm">Register</Button>
+    <Button nativeButton={false} render={<Link href="/register" />} size="sm">Register</Button>
   </>;
 
   return <>
@@ -91,14 +91,14 @@ export function PublicNavbar() {
                 </Button>
               </> : isPending ? <span className="px-3 py-3 text-sm text-muted-foreground" role="status">Checking account…</span> : <>
                 <Link className="rounded-lg px-3 py-3 font-medium hover:bg-muted" href="/login" onClick={() => setMobileOpen(false)}>Login</Link>
-                <Button render={<Link href="/register" onClick={() => setMobileOpen(false)} />} className="mt-2 w-full">Register</Button>
+                <Button nativeButton={false} render={<Link href="/register" onClick={() => setMobileOpen(false)} />} className="mt-2 w-full">Register</Button>
               </>}
               {error && <p className="px-3 py-2 text-sm text-destructive" role="alert">{error}</p>}
             </nav>
           </SheetContent>
         </Sheet>
       </div>
-      {error && <p className="mx-auto max-w-7xl px-gutter pb-2 text-sm text-destructive lg:hidden" role="alert">{error}</p>}
+      {error && <p className="mx-auto max-w-7xl px-gutter pb-2 text-sm text-destructive" role="alert">{error}</p>}
     </header>
   </>;
 }

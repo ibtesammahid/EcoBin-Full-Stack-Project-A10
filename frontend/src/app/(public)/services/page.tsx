@@ -45,7 +45,7 @@ export default function ServicesPage() {
           <SectionHeading description="These active categories are the service catalog—there is no separate service list.">
             Materials we collect
           </SectionHeading>
-          <Button variant="outline" render={<Link href="/waste-categories" />}>Browse all categories <ArrowRight aria-hidden="true" /></Button>
+          <Button variant="outline" nativeButton={false} render={<Link href="/waste-categories" />}>Browse all categories <ArrowRight aria-hidden="true" /></Button>
         </Reveal>
         <CategoryGallery limit={6} />
       </section>

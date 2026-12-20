@@ -51,7 +51,7 @@ export default function AboutPage() {
         <Reveal delay={0.08} className="flex flex-col items-start justify-center gap-4">
           <p className="leading-7">Want to see the full journey before signing up? Our service page explains every stage.</p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" render={<Link href="/services" />}>See how it works</Button>
+            <Button variant="outline" nativeButton={false} render={<Link href="/services" />}>See how it works</Button>
             <PickupLink />
           </div>
         </Reveal>

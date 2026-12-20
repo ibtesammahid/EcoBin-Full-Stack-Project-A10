@@ -14,6 +14,6 @@ export function EmptyState({ title, description, action }: {
   );
 }
 
-export function ErrorMessage({ children, id }: { children: ReactNode; id?: string }) {
-  return <p id={id} role="alert" className="text-sm font-medium text-destructive">{children}</p>;
+export function ErrorMessage({ children, id, onRetry }: { children: ReactNode; id?: string; onRetry?: () => void }) {
+  return <p id={id} role="alert" className="text-sm font-medium text-destructive">{children} {onRetry && <button type="button" className="font-semibold underline" onClick={onRetry}>Try again</button>}</p>;
 }

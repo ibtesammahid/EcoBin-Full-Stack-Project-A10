@@ -23,7 +23,6 @@ const socialLinks: { label: string; Icon: LucideIcon; href: string | undefined }
 export function SiteFooter() {
   const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim();
   const phone = process.env.NEXT_PUBLIC_CONTACT_PHONE?.trim();
-  const hasSocialLinks = socialLinks.some(link => link.href);
 
   return <footer className="border-t bg-card text-card-foreground">
     <div className="mx-auto grid w-full max-w-7xl gap-10 px-gutter py-12 md:grid-cols-2 lg:grid-cols-4">
@@ -32,7 +31,6 @@ export function SiteFooter() {
         <p className="max-w-sm text-sm leading-6">A simpler way to arrange responsible waste collection and find recycling options in your community.</p>
         <div className="flex items-center gap-2">
           {socialLinks.filter(link => link.href).map(({ label, Icon, href }) => <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={`ECOBIN on ${label}`} className="rounded-full border p-2 text-primary hover:bg-muted"><Icon aria-hidden="true" className="size-4" /></a>)}
-          {!hasSocialLinks && <p className="text-sm text-muted-foreground">Social links are not configured yet.</p>}
         </div>
       </section>
 
@@ -50,18 +48,17 @@ export function SiteFooter() {
         <ActiveCategories />
       </section>
 
-      <section className="space-y-4">
+      {(email || phone) && <section className="space-y-4">
         <h2 className="font-semibold text-heading">Contact</h2>
         <ul className="space-y-3 text-sm">
-          <li className="flex items-start gap-2"><Mail aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-            {email ? <a className="break-all hover:text-primary" href={`mailto:${email}`}>{email}</a> : <span>Email: not configured</span>}
-          </li>
-          <li className="flex items-start gap-2"><Phone aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-            {phone ? <a className="hover:text-primary" href={`tel:${phone}`}>{phone}</a> : <span>Phone: not configured</span>}
-          </li>
+          {email && <li className="flex items-start gap-2"><Mail aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+            <a className="break-all hover:text-primary" href={`mailto:${email}`}>{email}</a>
+          </li>}
+          {phone && <li className="flex items-start gap-2"><Phone aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+            <a className="hover:text-primary" href={`tel:${phone}`}>{phone}</a>
+          </li>}
         </ul>
-        {(!email || !phone) && <p className="text-xs text-muted-foreground" role="status">Contact details are incomplete; add the public contact values to the frontend environment.</p>}
-      </section>
+      </section>}
     </div>
     <div className="border-t">
       <p className="mx-auto w-full max-w-7xl px-gutter py-4 text-sm text-muted-foreground">© ECOBIN. All rights reserved.</p>

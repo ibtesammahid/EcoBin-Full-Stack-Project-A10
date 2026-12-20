@@ -32,7 +32,7 @@ async function getJson<T>(path: string, signal: AbortSignal): Promise<T> {
 function ChartCard({ title, description, empty, children }: { title: string; description: string; empty: boolean; children: React.ReactNode }) {
   return <section className="space-y-3 rounded-2xl border bg-card p-5">
     <div><h2 className="text-xl font-semibold">{title}</h2><p className="text-sm text-muted-foreground">{description}</p></div>
-    {empty ? <EmptyState title="No data yet" description="This chart will populate when matching records exist." /> : <div className="h-72">{children}</div>}
+    {empty ? <EmptyState title="No data yet" description="This chart will populate when matching records exist." /> : <div className="h-72 min-w-0">{children}</div>}
   </section>;
 }
 
@@ -83,22 +83,22 @@ export function AdminOverview() {
 
         <div className="grid gap-6 xl:grid-cols-2">
           <ChartCard title="Monthly requests" description="Requests created per month (Asia/Dhaka)." empty={analytics.monthlyRequests.length === 0}>
-            <ResponsiveContainer width="100%" height="100%"><BarChart data={analytics.monthlyRequests}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="count" name="Requests" fill="#2563eb" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer>
+            <ResponsiveContainer width="100%" height="100%"><BarChart data={analytics.monthlyRequests}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" /><YAxis allowDecimals={false} /><Tooltip /><Bar isAnimationActive={false} dataKey="count" name="Requests" fill="#2563eb" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer>
           </ChartCard>
           <ChartCard title="Monthly collected kg" description="Actual collected weight by collection month (Asia/Dhaka)." empty={analytics.monthlyCollectedKg.length === 0}>
-            <ResponsiveContainer width="100%" height="100%"><LineChart data={analytics.monthlyCollectedKg}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" /><YAxis /><Tooltip formatter={(v) => [`${v ?? 0} kg`, "Collected"]} /><Line type="monotone" dataKey="kg" name="Collected kg" stroke="#0f766e" strokeWidth={2} dot /></LineChart></ResponsiveContainer>
+            <ResponsiveContainer width="100%" height="100%"><LineChart data={analytics.monthlyCollectedKg}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" /><YAxis /><Tooltip formatter={(v) => [`${v ?? 0} kg`, "Collected"]} /><Line isAnimationActive={false} type="monotone" dataKey="kg" name="Collected kg" stroke="#0f766e" strokeWidth={2} dot /></LineChart></ResponsiveContainer>
           </ChartCard>
           <ChartCard title="Monthly revenue" description="Verified paid revenue by payment month (Asia/Dhaka). Failed/pending retries excluded." empty={analytics.monthlyRevenue.length === 0}>
-            <ResponsiveContainer width="100%" height="100%"><BarChart data={analytics.monthlyRevenue}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" /><YAxis /><Tooltip formatter={(v) => [bdt(Number(v ?? 0)), "Revenue"]} /><Bar dataKey="revenue" name="Revenue (BDT)" fill="#16a34a" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer>
+            <ResponsiveContainer width="100%" height="100%"><BarChart data={analytics.monthlyRevenue}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" /><YAxis /><Tooltip formatter={(v) => [bdt(Number(v ?? 0)), "Revenue"]} /><Bar isAnimationActive={false} dataKey="revenue" name="Revenue (BDT)" fill="#16a34a" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer>
           </ChartCard>
           <ChartCard title="Category collected kg" description="Actual collected weight by category." empty={analytics.categoryKg.length === 0}>
-            <ResponsiveContainer width="100%" height="100%"><BarChart data={analytics.categoryKg} layout="vertical" margin={{ left: 20 }}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" /><YAxis type="category" dataKey="name" width={90} /><Tooltip formatter={(v) => [`${v ?? 0} kg`, "Kg"]} /><Bar dataKey="kg" name="Actual kg" fill="#7c3aed" radius={[0,4,4,0]} /></BarChart></ResponsiveContainer>
+            <ResponsiveContainer width="100%" height="100%"><BarChart data={analytics.categoryKg} layout="vertical" margin={{ left: 20 }}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" /><YAxis type="category" dataKey="name" width={90} /><Tooltip formatter={(v) => [`${v ?? 0} kg`, "Kg"]} /><Bar isAnimationActive={false} dataKey="kg" name="Actual kg" fill="#7c3aed" radius={[0,4,4,0]} /></BarChart></ResponsiveContainer>
           </ChartCard>
           <ChartCard title="Recycled vs non-recycled" description="Processed item output weights." empty={analytics.recycledVsNonRecyclable.every((r) => r.kg === 0)}>
-            <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={analytics.recycledVsNonRecyclable} dataKey="kg" nameKey="name" outerRadius={100} label={({ name, value }) => `${name}: ${value ?? 0} kg`}>{analytics.recycledVsNonRecyclable.map((entry, i) => <Cell key={entry.name} fill={["#16a34a", "#dc2626"][i] ?? colors[i]} />)}</Pie><Tooltip formatter={(v) => [`${v ?? 0} kg`]} /><Legend /></PieChart></ResponsiveContainer>
+            <ResponsiveContainer width="100%" height="100%"><PieChart><Pie isAnimationActive={false} data={analytics.recycledVsNonRecyclable} dataKey="kg" nameKey="name" outerRadius="70%">{analytics.recycledVsNonRecyclable.map((entry, i) => <Cell key={entry.name} fill={["#16a34a", "#dc2626"][i] ?? colors[i]} />)}</Pie><Tooltip formatter={(v) => [`${v ?? 0} kg`]} /><Legend /></PieChart></ResponsiveContainer>
           </ChartCard>
           <ChartCard title="Request status breakdown" description="All requests by current status." empty={analytics.statusBreakdown.every((r) => r.count === 0)}>
-            <ResponsiveContainer width="100%" height="100%"><BarChart data={analytics.statusBreakdown.filter((r) => r.count > 0)}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="status" interval={0} angle={-20} textAnchor="end" height={70} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="count" name="Requests" fill="#0891b2" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer>
+            <ResponsiveContainer width="100%" height="100%"><BarChart data={analytics.statusBreakdown.filter((r) => r.count > 0)}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="status" minTickGap={12} angle={-20} textAnchor="end" height={70} /><YAxis allowDecimals={false} /><Tooltip /><Bar isAnimationActive={false} dataKey="count" name="Requests" fill="#0891b2" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer>
           </ChartCard>
         </div>
 

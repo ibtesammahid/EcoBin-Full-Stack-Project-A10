@@ -32,6 +32,7 @@ export function ImageUploader({ purpose, value, onChange, disabled }: ImageUploa
   }, [busy, error]);
 
   async function upload(selected: File) {
+    if (active.current) return;
     setError("");
     if (!formats.includes(selected.type) || !selected.size || selected.size > 5 * 1024 * 1024) {
       setError("Choose a JPEG, PNG or WebP file up to 5 MiB.");
@@ -58,6 +59,7 @@ export function ImageUploader({ purpose, value, onChange, disabled }: ImageUploa
     } catch (cause) {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Upload failed. Please retry.");
     } finally {
+      active.current = null;
       if (!controller.signal.aborted) setBusy(false);
     }
   }

@@ -108,6 +108,7 @@ export function RecyclingCenterManagement() {
   }
 
   async function toggleActive(center: RecyclingCenterRecord) {
+    if (center.isActive && !window.confirm("Deactivate " + center.name + "?")) return;
     setBusyId(center.id);
     setActionError("");
     setNotice("");
@@ -153,7 +154,7 @@ export function RecyclingCenterManagement() {
       <Button type="submit" variant="outline" className="h-10"><Search aria-hidden="true" />Search</Button>
     </form>
 
-    {error && <ErrorMessage>{error}</ErrorMessage>}
+    {error && <ErrorMessage onRetry={loadError?.key === queryKey ? () => setRefresh(n => n + 1) : undefined}>{error}</ErrorMessage>}
     {notice && <p className="text-sm font-medium text-primary" role="status">{notice}</p>}
 
     <div className="rounded-2xl border bg-card p-2 sm:p-4">

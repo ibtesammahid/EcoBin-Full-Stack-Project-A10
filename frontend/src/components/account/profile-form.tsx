@@ -51,6 +51,7 @@ function Editor({ initial }: { initial: Profile }) {
   const router = useRouter();
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const fields = new FormData(event.currentTarget);
     const name = fields.get("name");
     const phone = fields.get("phone");

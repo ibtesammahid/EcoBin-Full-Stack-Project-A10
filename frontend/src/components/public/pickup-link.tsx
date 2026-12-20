@@ -16,7 +16,7 @@ export function PickupLink({ children = "Request pickup", variant = "default", c
       Checking account…
     </span>;
   }
-  return <Button variant={variant} className={className} render={<Link href={pickupHref(data?.user?.role)} />}>
+  return <Button variant={variant} className={className} nativeButton={false} render={<Link href={pickupHref(data?.user?.role)} />}>
     {children}
   </Button>;
 }

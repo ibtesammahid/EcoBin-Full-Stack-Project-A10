@@ -42,8 +42,9 @@ const statuses: Status[] = ["REQUESTED","APPROVED","SCHEDULED","COLLECTED","AWAI
 const money = (amount?: number) => amount === undefined ? "Pending" : bdt(amount);
 const date = (value: string) => new Date(value).toLocaleString();
 
-function useTracking<T>(path: string, revision = 0): { data?: T; error?: string } {
-  const key = path + "#" + revision;
+function useTracking<T>(path: string, revision = 0): { data?: T; error?: string; retry: () => void } {
+  const [attempt, reload] = useState(0);
+  const key = path + "#" + revision + "#" + attempt;
   const [result, setResult] = useState<{key:string; data?:T; error?:string}>();
   useEffect(() => {
     const controller = new AbortController();
@@ -63,7 +64,7 @@ function useTracking<T>(path: string, revision = 0): { data?: T; error?: string 
     void read();
     return () => controller.abort();
   }, [path,key]);
-  return result?.key === key ? result : {};
+  return { ...(result?.key === key ? result : {}), retry: () => reload(n => n + 1) };
 }
 
 function Badges({record}: {record: Summary}) {
@@ -77,10 +78,10 @@ export function TrackingList({workspace = "customer"}: {workspace?: Workspace}) 
   const view = requestViews[workspace];
   const list = useListQuery("newest");
   const { params, page } = list;
-  const {data,error} = useTracking<{requests:Summary[];total:number;pageSize:number}>((view.api + "?") + params);
+  const {data,error,retry} = useTracking<{requests:Summary[];total:number;pageSize:number}>((view.api + "?") + params);
   return <section className="space-y-5"><h1 className="text-page font-bold">{view.title}</h1>
     <ListControls list={list} label={admin ? "Request number or customer name" : "Request number"} statuses={statuses} payment />
-    {error ? <ErrorMessage>{error}</ErrorMessage> : !data ? <p role="status">Loading requests…</p> : <>
+    {error ? <ErrorMessage onRetry={retry}>{error}</ErrorMessage> : !data ? <p role="status">Loading requests…</p> : <>
       {!data.requests.length && <p>No matching requests.</p>}
       {data.requests.map(r=><article key={r._id} className="space-y-2 rounded-xl border bg-card p-4">
         <Link className="break-all font-semibold underline" href={view.page+"/"+r._id}>{r.requestNumber}</Link>
@@ -98,7 +99,7 @@ export function RequestDetails({id, workspace = "customer"}:{id:string; workspac
   const [revision,refresh] = useState(0);
   const [busy,setBusy] = useState(false);
   const [problem,setProblem] = useState("");
-  const {data:r,error} = useTracking<Details>(path,revision);
+  const {data:r,error,retry} = useTracking<Details>(path,revision);
   useEffect(()=>{
     const reload=()=>refresh(n=>n+1);
     window.addEventListener("ecobin-payment",reload);
@@ -115,8 +116,9 @@ export function RequestDetails({id, workspace = "customer"}:{id:string; workspac
   }
   return <section className="max-w-3xl space-y-5">
     <Link className="underline" href={view.page}>{view.title}</Link>
+    {!r && <h1 className="text-section font-bold">Request details</h1>}
     {problem && <ErrorMessage>{problem}</ErrorMessage>}
-    {error ? <ErrorMessage>{error}</ErrorMessage> : !r ? <p role="status">Loading request…</p> : <>
+    {error ? <ErrorMessage onRetry={retry}>{error}</ErrorMessage> : !r ? <p role="status">Loading request…</p> : <>
       <h1 className="break-all text-section font-bold">{r.requestNumber}</h1><Badges record={r}/>
       <h2 className="text-xl font-semibold">Pickup details</h2>
       <p>{r.customerName} · {r.customerPhone}</p><p>{r.pickup.address} · {r.pickup.areaName}</p>
@@ -202,11 +204,12 @@ function ReviewActions({record, path, onSaved}: {record: Details; path: string; 
   const [page, setPage] = useState(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const {data, error: directoryError} = useTracking<{operators: {id:string; name:string}[]; totalPages:number}>(
+  const {data, error: directoryError, retry: retryDirectory} = useTracking<{operators: {id:string; name:string}[]; totalPages:number}>(
     "/api/admin/operators?status=active&pageSize=20&page=" + page);
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (saving) return;
+    if (action !== "approve" && !window.confirm(action === "reassign" ? "Reassign this pickup and clear its confirmed schedule?" : "Confirm your decision to " + action + " pickup " + record.requestNumber + "?")) return;
     setSaving(true);
     setError("");
     try {
@@ -231,7 +234,7 @@ function ReviewActions({record, path, onSaved}: {record: Details; path: string; 
         <option value="">Select an operator</option>
         {data?.operators.filter(op=>op.id !== record.operatorId || action === "approve").map(op=><option key={op.id} value={op.id}>{op.name}</option>)}
       </select></label>
-      {directoryError && <ErrorMessage>{directoryError}</ErrorMessage>}
+      {directoryError && <ErrorMessage onRetry={retryDirectory}>{directoryError}</ErrorMessage>}
       {data && data.totalPages > 1 && <div className="flex items-center gap-2">
         <Button type="button" disabled={page===1} onClick={()=>{setPage(page-1);setOperator("");}}>Previous operators</Button>
         <span>{page} / {data.totalPages}</span>
