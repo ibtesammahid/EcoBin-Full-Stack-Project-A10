@@ -1,4 +1,4 @@
-﻿import "dotenv/config";
+import "dotenv/config";
 import express from "express";
 import { chatRouter } from "./routes/chat.js";
 import { collectionRequestRouter } from "./routes/collection-requests.js";
@@ -46,6 +46,10 @@ app.use("/api/operator", recyclingRouter);
 app.use("/api/operator/requests", operatorRequestsRouter);
 app.use("/api/requests/my", trackingRouter);
 app.use("/api/dashboard", dashboardRouter);
+
+app.get("/", (_request, response) => {
+  response.json({ success: true, message: "ECOBIN Server is running successfully!" });
+});
 
 app.use((_request, response) => {
   response.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found." } });
