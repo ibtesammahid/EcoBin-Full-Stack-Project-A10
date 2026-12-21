@@ -1,4 +1,4 @@
-import { pagination, listResult, direction as sortDirection } from "../http/list.js";
+﻿import { pagination, listResult, direction as sortDirection } from "../http/list.js";
 import { checkout } from "../payments/checkout.js";
 import { Router } from "express";
 import type { Filter } from "mongodb";
@@ -18,7 +18,9 @@ function scopedRequests(role: "CUSTOMER" | "OPERATOR") {
     next();
   });
   router.get("/", async (req, res) => {
-    const filter: Filter<CollectionRequest> = { [ownerField]: authenticatedUserId(req) };
+    const owner = authenticatedUserId(req);
+    if (role === "CUSTOMER") await checkout.sweep({ customerId: owner }, 10);
+    const filter: Filter<CollectionRequest> = { [ownerField]: owner };
     const { q = "", status, sort = "newest" } = req.query;
     if (typeof q !== "string" || q.length > 100) throw new InputError("q", "Enter a request number of up to 100 characters.");
     if (q.trim()) filter.requestNumber = { $regex: q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
@@ -68,3 +70,6 @@ for (const action of ["SCHEDULE", "COLLECT", "CONFIRM_FEE"] as const) {
     res.json({ status: record.status, finalFee: record.finalFee, paymentStatus: record.paymentStatus });
   });
 }
+
+
+
