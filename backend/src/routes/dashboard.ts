@@ -9,7 +9,7 @@ const DHAKA = "Asia/Dhaka";
 export const dashboardRouter = Router();
 
 const customerRouter = Router();
-customerRouter.use(authenticate, requireRole("CUSTOMER"), (_req, res, next) => {
+customerRouter.use("/customer", authenticate, requireRole("CUSTOMER"), (_req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
@@ -76,7 +76,7 @@ customerRouter.get("/customer", async (req, res) => {
 });
 
 const operatorRouter = Router();
-operatorRouter.use(authenticate, requireRole("OPERATOR"), (_req, res, next) => {
+operatorRouter.use("/operator", authenticate, requireRole("OPERATOR"), (_req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
@@ -164,7 +164,7 @@ operatorRouter.get("/operator", async (req, res) => {
 });
 
 const adminRouter = Router();
-adminRouter.use(authenticate, requireRole("ADMIN"), (_req, res, next) => {
+adminRouter.use("/admin", authenticate, requireRole("ADMIN"), (_req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
