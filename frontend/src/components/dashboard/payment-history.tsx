@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useListQuery, ListControls, ListPages } from "@/components/shared/list-controls";
 
@@ -42,34 +42,31 @@ function usePaymentRead<T>(path: string): { data?: T; error?: string; retry: () 
       });
     return () => controller.abort();
   }, [path, key]);
-  return { ...(result?.key === key ? result : {}), retry: () => refresh(n => n + 1) };
+  return { ...(result?.key === key ? result : {}), retry: () => refresh((n) => n + 1) };
 }
 
 function PaymentDetails({ id }: { id: string }) {
   const { data, error, retry } = usePaymentRead<{ payment: PaymentRecord }>(id);
   if (error) return <ErrorMessage onRetry={retry}>{error}</ErrorMessage>;
-  if (!data) return <Skeleton className="h-20" />;
+  if (!data) return <div className="space-y-3">{Array.from({length:4}).map((_,i)=><Skeleton key={i} className="h-5 w-full" />)}</div>;
   const p = data.payment;
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <PaymentBadge status={p.status} />
-      <p>
-        {p.requestNumber} · {bdt(p.amount)}
-      </p>
-      <p>{new Date(p.date).toLocaleString()}</p>
-      <p className="break-all">Transaction ID: {p.transactionId ?? "Pending verification"}</p>
-      <p>
-        Method: {p.method ?? "Pending"} · Outcome: {p.outcome ?? "Pending"}
-      </p>
-      <Link className="underline" href={"/dashboard/requests/" + p.requestId}>
-        View request
-      </Link>
-      {p.canRetry && (
-        <PayButton
-          requestId={p.requestId}
-          label={p.status === "PENDING" ? "Resume checkout" : "Retry payment"}
-        />
-      )}
+      <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <div className="rounded-xl border border-border/70 bg-muted/20 p-3"><dt className="text-muted-foreground">Request</dt><dd className="mt-1 font-medium text-heading">{p.requestNumber}</dd></div>
+        <div className="rounded-xl border border-border/70 bg-muted/20 p-3"><dt className="text-muted-foreground">Amount</dt><dd className="mt-1 font-semibold text-heading">{bdt(p.amount)}</dd></div>
+        <div className="rounded-xl border border-border/70 bg-muted/20 p-3"><dt className="text-muted-foreground">Date</dt><dd className="mt-1 font-medium text-heading">{new Date(p.date).toLocaleString()}</dd></div>
+        <div className="rounded-xl border border-border/70 bg-muted/20 p-3"><dt className="text-muted-foreground">Method</dt><dd className="mt-1 font-medium text-heading">{p.method ?? "Pending"}</dd></div>
+      </dl>
+      <div className="space-y-2 text-sm">
+        <p className="text-muted-foreground">Transaction ID: <span className="break-all font-medium text-heading">{p.transactionId ?? "Pending verification"}</span></p>
+        <p className="text-muted-foreground">Outcome: <span className="font-medium text-heading">{p.outcome ?? "Pending"}</span></p>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Link className="inline-flex min-h-10 items-center rounded-xl border border-input bg-white px-4 text-sm font-medium hover:bg-muted" href={"/dashboard/requests/" + p.requestId}>View request</Link>
+        {p.canRetry && <PayButton requestId={p.requestId} label={p.status === "PENDING" ? "Resume checkout" : "Retry payment"} />}
+      </div>
     </div>
   );
 }
@@ -81,55 +78,56 @@ export function PaymentHistory({ overview = false }: { overview?: boolean }) {
   const { data, error, retry } = usePaymentRead<History>("my?" + params);
   return (
     <section className="space-y-5">
-      <h1 className="text-page font-bold">{overview ? "Customer dashboard" : "Payment history"}</h1>
-      {data && <StatCard label="Total amount paid" value={bdt(data.totalPaid)} />}
+      <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm shadow-black/[0.02] sm:p-6">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">Customer workspace</p>
+        <h1 className="mt-2 font-heading text-page font-bold tracking-tight text-heading">{overview ? "Customer dashboard" : "Payment history"}</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">Review checkout attempts, confirmed payments, and amounts due for your pickup requests.</p>
+      </div>
+
+      {data ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><StatCard label="Total amount paid" value={bdt(data.totalPaid)} description="Verified successful payments" /><StatCard label="Payment records" value={data.total} description="Checkout attempts and payment records" /></div> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"><Skeleton className="h-32 rounded-2xl" /><Skeleton className="h-32 rounded-2xl" /></div>}
+
       {overview ? (
-        <Link className="underline" href="/dashboard/payments">
-          View payment history
-        </Link>
+        <Link className="inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline" href="/dashboard/payments">View payment history</Link>
       ) : (
         <ListControls list={list} label="Request number or transaction ID" statuses={["PAID", "PENDING", "UNPAID", "FAILED"]} />
       )}
+
       {error ? (
         <ErrorMessage onRetry={retry}>{error}</ErrorMessage>
       ) : !data ? (
-        <Skeleton aria-label="Loading payments" className="h-24" />
+        <div className="grid gap-3 md:grid-cols-2" aria-label="Loading payments" role="status">{Array.from({length:4}).map((_,i)=><Skeleton key={i} className="h-40 rounded-2xl" />)}</div>
       ) : (
         !overview && (
           <>
-            {!data.payments.length && (
-              <EmptyState
-                title="No matching payments"
-                description="Checkout attempts appear here when you start a payment."
-              />
+            {!data.payments.length ? (
+              <EmptyState title="No matching payments" description="Checkout attempts appear here when you start a payment. Try clearing filters if you expected to see a record." />
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">
+                {data.payments.map((p) => (
+                  <article key={p.id} className="space-y-4 rounded-2xl border border-border/80 bg-card p-5 shadow-sm shadow-black/[0.02]">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h2 className="font-heading text-lg font-semibold text-heading">{p.requestNumber}</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">{new Date(p.date).toLocaleString()}</p>
+                      </div>
+                      <PaymentBadge status={p.status} />
+                    </div>
+                    <div className="grid gap-3 text-sm sm:grid-cols-2">
+                      <div><p className="text-muted-foreground">Amount</p><p className="mt-1 font-semibold text-heading">{bdt(p.amount)}</p></div>
+                      <div><p className="text-muted-foreground">Transaction</p><p className="mt-1 break-all font-medium text-heading">{p.transactionId ?? p.outcome ?? "Awaiting confirmation"}</p></div>
+                    </div>
+                    <Button variant="outline" className="rounded-xl" onClick={() => select(p.id)}>Payment details</Button>
+                  </article>
+                ))}
+              </div>
             )}
-            <div className="grid gap-3 md:grid-cols-2">
-              {data.payments.map((p) => (
-                <article key={p.id} className="space-y-2 rounded-xl border bg-card p-4">
-                  <h2 className="font-semibold">{p.requestNumber}</h2>
-                  <PaymentBadge status={p.status} />
-                  <p>
-                    {bdt(p.amount)} · {new Date(p.date).toLocaleString()}
-                  </p>
-                  <p className="break-all">{p.transactionId ?? p.outcome ?? "Awaiting confirmation"}</p>
-                  <Button variant="outline" onClick={() => select(p.id)}>
-                    Payment details
-                  </Button>
-                </article>
-              ))}
-            </div>
             <ListPages page={list.page} totalPages={Math.ceil(data.total / data.pageSize)} />
           </>
         )
       )}
-      <Dialog
-        open={!!id}
-        onOpenChange={(open) => {
-          if (!open) select("");
-        }}
-      >
-        <DialogContent>
-          <DialogTitle>Payment details</DialogTitle>
+      <Dialog open={!!id} onOpenChange={(open) => { if (!open) select(""); }}>
+        <DialogContent className="rounded-2xl sm:max-w-lg">
+          <DialogTitle className="font-heading text-xl text-heading">Payment details</DialogTitle>
           {id && <PaymentDetails id={id} />}
         </DialogContent>
       </Dialog>

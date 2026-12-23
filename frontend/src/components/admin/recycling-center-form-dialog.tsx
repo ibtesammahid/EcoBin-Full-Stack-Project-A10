@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -68,9 +68,9 @@ export function RecyclingCenterFormDialog({ open, center, onOpenChange, onSaved 
   });
 
   return <Dialog open={open} onOpenChange={value => { if (!isSubmitting) onOpenChange(value); }}>
-    <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-xl">
+    <DialogContent className="max-h-[92svh] overflow-y-auto rounded-2xl sm:max-w-xl">
       <DialogHeader>
-        <DialogTitle>{editing ? "Edit recycling center" : "Add recycling center"}</DialogTitle>
+        <DialogTitle className="font-heading text-xl text-heading">{editing ? "Edit recycling center" : "Add recycling center"}</DialogTitle>
         <DialogDescription>Operators can choose active centers when recording recycling work.</DialogDescription>
       </DialogHeader>
       <form className="space-y-5" noValidate onSubmit={submit}>
@@ -94,10 +94,11 @@ export function RecyclingCenterFormDialog({ open, center, onOpenChange, onSaved 
         </div>
         {serverError && <ErrorMessage>{serverError}</ErrorMessage>}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => onOpenChange(false)}>Cancel</Button>
-          <LoadingButton type="submit" loading={isSubmitting}>{editing ? "Save changes" : "Create center"}</LoadingButton>
+          <Button type="button" variant="outline" className="rounded-xl" disabled={isSubmitting} onClick={() => onOpenChange(false)}>Cancel</Button>
+          <LoadingButton type="submit" loading={isSubmitting} className="rounded-xl">{editing ? "Save changes" : "Create center"}</LoadingButton>
         </DialogFooter>
       </form>
     </DialogContent>
   </Dialog>;
 }
+

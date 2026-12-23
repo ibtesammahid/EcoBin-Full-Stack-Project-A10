@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -69,14 +69,14 @@ export function PayButton({ requestId, label = "Pay now" }: { requestId: string;
     setBusy(false);
   }
   return (
-    <div>
-      <LoadingButton type="button" loading={busy} onClick={start}>
+    <div className="space-y-2">
+      <LoadingButton type="button" loading={busy} onClick={start} className="min-h-11 rounded-xl">
         {label}
       </LoadingButton>
       {message && (
-        <p role="status">
+        <p role="status" className="text-sm text-muted-foreground">
           {message}{" "}
-          <Link className="underline" href="/dashboard/payments">
+          <Link className="font-medium text-primary underline-offset-4 hover:underline" href="/dashboard/payments">
             Payment history
           </Link>
         </p>
@@ -116,44 +116,36 @@ export function PaymentReturn({ cancel = false }: { cancel?: boolean }) {
     UNPAID: "Checkout cancelled or expired",
   };
   return (
-    <section className="max-w-xl space-y-4 rounded-xl border bg-card p-6">
-      <h1 aria-live="polite" className="text-section font-bold">
+    <section className="max-w-xl space-y-5 rounded-2xl border border-border/80 bg-card p-6 shadow-sm shadow-black/[0.02] sm:p-8">
+      <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">Payment status</p>
+      <h1 aria-live="polite" className="font-heading text-section font-bold tracking-tight text-heading">
         {payment
           ? title[payment.status]
           : error
             ? "Checkout confirmation unavailable"
-            : "Verifying checkout…"}
+            : "Verifying checkout..."}
       </h1>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {payment && (
-        <p>
-          {payment.requestNumber} · {bdt(payment.amount)}
-        </p>
+        <div className="rounded-xl border border-border/70 bg-muted/20 p-4">
+          <p className="font-medium text-heading">{payment.requestNumber}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{bdt(payment.amount)}</p>
+        </div>
       )}
-      {payment?.status === "PENDING" && <p>Your payment is still being confirmed.</p>}
-      {(error || payment?.status === "PENDING") && (
-        <Button
-          onClick={() => {
-            setError("");
-            setPayment(undefined);
-            recheck((n) => n + 1);
-          }}
-        >
-          Check again
-        </Button>
-      )}
-      {payment && ["UNPAID", "FAILED"].includes(payment.status) && (
-        <PayButton requestId={payment.requestId} label="Retry payment" />
-      )}
-      <nav className="flex flex-wrap gap-4">
-        {payment && (
-          <Link className="underline" href={"/dashboard/requests/" + payment.requestId}>
-            View request
-          </Link>
+      {payment?.status === "PENDING" && <p className="text-sm leading-7 text-muted-foreground">Your payment is still being confirmed. You can check again in a moment.</p>}
+      <div className="flex flex-wrap gap-3">
+        {(error || payment?.status === "PENDING") && (
+          <Button variant="outline" className="rounded-xl" onClick={() => { setError(""); setPayment(undefined); recheck((n) => n + 1); }}>
+            Check again
+          </Button>
         )}
-        <Link className="underline" href="/dashboard/payments">
-          Payment history
-        </Link>
+        {payment && ["UNPAID", "FAILED"].includes(payment.status) && (
+          <PayButton requestId={payment.requestId} label="Retry payment" />
+        )}
+      </div>
+      <nav className="flex flex-wrap gap-4 text-sm">
+        {payment && <Link className="font-medium text-primary underline-offset-4 hover:underline" href={"/dashboard/requests/" + payment.requestId}>View request</Link>}
+        <Link className="font-medium text-primary underline-offset-4 hover:underline" href="/dashboard/payments">Payment history</Link>
       </nav>
     </section>
   );

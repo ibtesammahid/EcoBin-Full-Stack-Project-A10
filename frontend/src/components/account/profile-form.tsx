@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -32,12 +32,16 @@ export default function ProfileForm() {
     void load();
     return () => controller.abort();
   }, [attempt]);
-  return <section className="max-w-xl space-y-5">
-    <h1 className="text-page font-bold">Profile</h1>
-    {saved ? <Editor initial={saved} /> : error ? <>
+  return <section className="space-y-5">
+    <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm shadow-black/[0.02] sm:p-6">
+      <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">Account</p>
+      <h1 className="mt-2 font-heading text-page font-bold tracking-tight text-heading">Profile</h1>
+      <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">Manage your personal details and profile photo used across your ECOBIN workspace.</p>
+    </div>
+    {saved ? <Editor initial={saved} /> : error ? <div className="max-w-xl space-y-3 rounded-2xl border border-border/80 bg-card p-6">
       <ErrorMessage>{error}</ErrorMessage>
-      <button type="button" className="underline" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Retry</button>
-    </> : <p role="status">Loading profile…</p>}
+      <button type="button" className="text-sm font-medium text-primary underline-offset-4 hover:underline" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Retry</button>
+    </div> : <div className="max-w-2xl space-y-4 rounded-2xl border border-border/80 bg-card p-6" role="status" aria-live="polite"><div className="h-5 w-40 animate-pulse rounded bg-muted" /><div className="h-10 w-full animate-pulse rounded-xl bg-muted" /><div className="h-10 w-full animate-pulse rounded-xl bg-muted" /><div className="h-28 w-28 animate-pulse rounded-xl bg-muted" /><span className="sr-only">Loading profile...</span></div>}
   </section>;
 }
 
@@ -75,17 +79,24 @@ function Editor({ initial }: { initial: Profile }) {
       setError(cause instanceof Error ? cause.message : "Could not reach the account service.");
     } finally { setBusy(false); }
   }
-  return <form onSubmit={save} className="space-y-5 rounded-xl border bg-card p-5 sm:p-7">
-    <p className="break-words text-sm">{profile.email} · {profile.role}</p>
+  return <form onSubmit={save} className="max-w-2xl space-y-6 rounded-2xl border border-border/80 bg-card p-5 shadow-sm shadow-black/[0.02] sm:p-7">
+    <div className="grid gap-4 rounded-xl border border-border/70 bg-muted/20 p-4 sm:grid-cols-2">
+      <div><p className="text-sm text-muted-foreground">Email</p><p className="mt-1 break-words font-medium text-heading">{profile.email}</p></div>
+      <div><p className="text-sm text-muted-foreground">Role</p><p className="mt-1 font-medium text-heading">{profile.role}</p></div>
+    </div>
     <fieldset disabled={busy} className="space-y-5">
-      <div className="space-y-2"><Label htmlFor="profile-name">Full name</Label>
-        <Input id="profile-name" name="name" autoComplete="name" required minLength={2} maxLength={100} defaultValue={profile.name} /></div>
-      <div className="space-y-2"><Label htmlFor="profile-phone">Phone number</Label>
-        <Input id="profile-phone" name="phone" type="tel" autoComplete="tel" required defaultValue={profile.phone} /></div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="space-y-2"><Label htmlFor="profile-name">Full name</Label>
+          <Input id="profile-name" name="name" autoComplete="name" required minLength={2} maxLength={100} defaultValue={profile.name} className="h-11 rounded-xl" /></div>
+        <div className="space-y-2"><Label htmlFor="profile-phone">Phone number</Label>
+          <Input id="profile-phone" name="phone" type="tel" autoComplete="tel" required defaultValue={profile.phone} className="h-11 rounded-xl" /></div>
+      </div>
       <ImageUploader purpose="avatar" value={image} onChange={setImage} />
     </fieldset>
     {error && <ErrorMessage>{error}</ErrorMessage>}
-    {message && <p role="status">{message}</p>}
-    <LoadingButton type="submit" loading={busy}>Save changes</LoadingButton>
+    {message && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{message}</p>}
+    <div className="flex items-center gap-3 border-t border-border/70 pt-5">
+      <LoadingButton type="submit" loading={busy} className="min-h-11 rounded-xl px-5">Save changes</LoadingButton>
+    </div>
   </form>;
 }

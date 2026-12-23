@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -81,9 +81,9 @@ export function CategoryFormDialog({ open, category, onOpenChange, onSaved }: {
   });
 
   return <Dialog open={open} onOpenChange={value => { if (!isSubmitting) onOpenChange(value); }}>
-    <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
+    <DialogContent className="max-h-[92svh] overflow-y-auto rounded-2xl sm:max-w-2xl">
       <DialogHeader>
-        <DialogTitle>{editing ? "Edit category" : "Create category"}</DialogTitle>
+        <DialogTitle className="font-heading text-xl text-heading">{editing ? "Edit category" : "Create category"}</DialogTitle>
         <DialogDescription>Set the price per kilogram and list the materials accepted in this category.</DialogDescription>
       </DialogHeader>
       <form className="space-y-5" onSubmit={submit}>
@@ -127,10 +127,11 @@ export function CategoryFormDialog({ open, category, onOpenChange, onSaved }: {
         </div>
         {serverError && <ErrorMessage>{serverError}</ErrorMessage>}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => onOpenChange(false)}>Cancel</Button>
-          <LoadingButton type="submit" loading={isSubmitting}>{editing ? "Save changes" : "Create category"}</LoadingButton>
+          <Button type="button" variant="outline" className="rounded-xl" disabled={isSubmitting} onClick={() => onOpenChange(false)}>Cancel</Button>
+          <LoadingButton type="submit" loading={isSubmitting} className="rounded-xl">{editing ? "Save changes" : "Create category"}</LoadingButton>
         </DialogFooter>
       </form>
     </DialogContent>
   </Dialog>;
 }
+

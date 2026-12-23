@@ -1,4 +1,4 @@
-import { Progress } from "@/components/ui/progress";
+﻿import { Progress } from "@/components/ui/progress";
 
 export interface SortedItem {
   processingStatus: string;
@@ -19,18 +19,18 @@ export function RecyclingProgress({ items }: { items: SortedItem[] }) {
     }),
     { recyclable: 0, residual: 0 },
   );
+  const percent = items.length ? (processed.length / items.length) * 100 : 0;
   return (
-    <div className="space-y-2">
-      <p>
-        {processed.length} of {items.length} items processed
-      </p>
-      <Progress
-        aria-label="Recycling progress"
-        value={items.length ? (processed.length / items.length) * 100 : 0}
-      />
-      <p>
-        {totals.recyclable / 1000} kg recyclable · {totals.residual / 1000} kg non-recyclable
-      </p>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p className="font-medium text-heading">{processed.length} of {items.length} items processed</p>
+        <p className="text-muted-foreground">{Math.round(percent)}%</p>
+      </div>
+      <Progress aria-label="Recycling progress" value={percent} className="gap-0" />
+      <div className="grid gap-2 text-sm sm:grid-cols-2">
+        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800"><span className="font-semibold">{totals.recyclable / 1000} kg</span> recyclable</p>
+        <p className="rounded-lg bg-zinc-100 px-3 py-2 text-zinc-700"><span className="font-semibold">{totals.residual / 1000} kg</span> non-recyclable</p>
+      </div>
     </div>
   );
 }

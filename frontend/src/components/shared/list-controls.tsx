@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { FilterX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "./search-input";
 
@@ -56,30 +57,43 @@ export function ListControls({ list, label, statuses, payment = false, alphabeti
   function change(field: Field, value: string) {
     update({ q: draft.trim(), [field]: value, page: "" });
   }
-  const selectClass = "block h-9 rounded-md border bg-background px-2";
-  return <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
-    <SearchInput label={label} placeholder={label} value={draft} maxLength={100} onChange={e => setDraft(e.target.value)} />
-    <label>Status<select className={selectClass} value={status} onChange={e => change("status", e.target.value)}>
-      <option value="">All statuses</option>
-      {statuses.map(value => <option key={value} value={value}>{value.replaceAll("_", " ").toLowerCase()}</option>)}
-    </select></label>
-    {payment && <label>Payment<select className={selectClass} value={list.payment} onChange={e => change("paymentStatus", e.target.value)}>
-      <option value="">All payments</option>{paymentStates.map(value => <option key={value}>{value}</option>)}
-    </select></label>}
-    <label>Sort<select className={selectClass} value={sort} onChange={e => change("sort", e.target.value)}>
-      {alphabetical ? <><option value="asc">{orderLabel} A to Z</option><option value="desc">{orderLabel} Z to A</option></> :
-        <><option value="newest">Newest first</option><option value="oldest">Oldest first</option></>}
-    </select></label>
-    <Button variant="outline" onClick={() => { setDraft(""); update({ q: "", status: "", paymentStatus: "", sort: "", page: "", limit: "" }); }}>Clear filters</Button>
+  const selectClass = "block h-10 w-full rounded-xl border border-input bg-white px-3 text-sm text-foreground shadow-none outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
+  const hasFilters = !!(draft.trim() || status || list.payment || sort !== (alphabetical ? "asc" : "newest"));
+  return <div className="space-y-4 rounded-2xl border border-border/80 bg-card p-4 shadow-sm shadow-black/[0.02] sm:p-5">
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="text-sm font-medium text-heading">Search</p>
+        <SearchInput label={label} placeholder={label} value={draft} maxLength={100} onChange={e => setDraft(e.target.value)} />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:w-auto lg:grid-cols-none lg:auto-cols-fr lg:grid-flow-col">
+        <label className="space-y-2 text-sm font-medium text-heading">Status<select className={selectClass} value={status} onChange={e => change("status", e.target.value)}>
+          <option value="">All statuses</option>
+          {statuses.map(value => <option key={value} value={value}>{value.replaceAll("_", " ").toLowerCase()}</option>)}
+        </select></label>
+        {payment && <label className="space-y-2 text-sm font-medium text-heading">Payment<select className={selectClass} value={list.payment} onChange={e => change("paymentStatus", e.target.value)}>
+          <option value="">All payments</option>{paymentStates.map(value => <option key={value}>{value}</option>)}
+        </select></label>}
+        <label className="space-y-2 text-sm font-medium text-heading">Sort<select className={selectClass} value={sort} onChange={e => change("sort", e.target.value)}>
+          {alphabetical ? <><option value="asc">{orderLabel} A to Z</option><option value="desc">{orderLabel} Z to A</option></> :
+            <><option value="newest">Newest first</option><option value="oldest">Oldest first</option></>}
+        </select></label>
+      </div>
+      <Button variant="outline" className="h-10 rounded-xl lg:self-end" onClick={() => { setDraft(""); update({ q: "", status: "", paymentStatus: "", sort: "", page: "", limit: "" }); }}>
+        <FilterX aria-hidden="true" className="size-4" /> Clear filters
+      </Button>
+    </div>
+    {hasFilters && <p className="text-xs text-muted-foreground">Filters apply automatically.</p>}
   </div>;
 }
 
 export function ListPages({ page, totalPages }: { page: number; totalPages: number }) {
   const last = Math.max(1, totalPages);
   useEffect(() => { if (page > last) setPage(last); }, [page, last]);
-  return <nav aria-label="Results pages" className="flex items-center gap-3">
-    <Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-    <span>Page {Math.min(page, last)} of {last}</span>
-    <Button variant="outline" disabled={page >= last} onClick={() => setPage(page + 1)}>Next</Button>
+  return <nav aria-label="Results pages" className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <span className="text-sm text-muted-foreground">Page <span className="font-medium text-heading">{Math.min(page, last)}</span> of <span className="font-medium text-heading">{last}</span></span>
+    <div className="flex items-center gap-2">
+      <Button variant="outline" className="rounded-xl" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
+      <Button variant="outline" className="rounded-xl" disabled={page >= last} onClick={() => setPage(page + 1)}>Next</Button>
+    </div>
   </nav>;
 }

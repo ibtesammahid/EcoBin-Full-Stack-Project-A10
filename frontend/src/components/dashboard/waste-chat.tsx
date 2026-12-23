@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, SendHorizonal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -54,30 +54,36 @@ export function WasteChat() {
   }
 
   return <Sheet open={open} onOpenChange={setOpen}>
-    <SheetTrigger render={<Button size="lg" className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40 rounded-full shadow-lg" />}>
+    <SheetTrigger render={<Button size="lg" className="fixed right-3 bottom-3 z-40 min-h-12 rounded-full px-4 shadow-[0_10px_28px_rgba(21,128,61,0.28)] sm:right-5 sm:bottom-5" />}>
       <MessageCircle aria-hidden="true" /><span className="sr-only sm:not-sr-only">Waste assistant</span>
     </SheetTrigger>
-    <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-md">
-      <SheetHeader className="border-b pr-12">
-        <SheetTitle>Waste assistant</SheetTitle>
-        <SheetDescription>Ask about sorting, pickups and payments. Gemini helps select guidance. Leave personal details out of your question.</SheetDescription>
+    <SheetContent className="border-l border-border/80 bg-white data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+      <SheetHeader className="border-b border-border/70 pr-12">
+        <SheetTitle className="font-heading text-xl text-heading">Waste assistant</SheetTitle>
+        <SheetDescription className="text-sm leading-6">Ask about sorting, pickups, and payments. Avoid sharing personal details in your question.</SheetDescription>
       </SheetHeader>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4">
-        {turns.length === 0 && <div className="flex flex-wrap gap-2">{suggestions.map(s =>
-          <Button variant="outline" key={s} onClick={() => ask(s)}>{s}</Button>)}</div>}
-        <div role="log" aria-label="Conversation" className="space-y-3">{turns.map(turn =>
-          <div key={turn.id} className={`w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-xl p-3 ${turn.role === "user" ? "ml-auto bg-primary text-primary-foreground" : "bg-muted"}`}>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+        {turns.length === 0 && <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">Try a quick question:</p>
+          <div className="flex flex-wrap gap-2">{suggestions.map(s =>
+            <Button variant="outline" key={s} className="h-auto rounded-full px-3 py-2 text-left text-xs whitespace-normal" onClick={() => ask(s)}>{s}</Button>)}</div>
+        </div>}
+        <div role="log" aria-label="Conversation" aria-live="polite" className="space-y-3">{turns.map(turn =>
+          <div key={turn.id} className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-6 break-words whitespace-pre-wrap shadow-sm ${turn.role === "user" ? "ml-auto bg-primary text-primary-foreground" : "bg-muted/60 text-foreground ring-1 ring-border/60"}`}>
             <span className="sr-only">{turn.role === "user" ? "You" : "Waste assistant"}: </span>{turn.text}
           </div>)}</div>
-        {pending && <p role="status">Assistant is typing…</p>}
-        {error && <div className="space-y-2"><p role="alert">{error}</p>
-          <Button variant="outline" onClick={() => ask(turns.at(-1)?.text ?? "", true)}>Retry message</Button></div>}
+        {pending && <p role="status" className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-2 text-sm text-muted-foreground"><span className="size-2 animate-pulse rounded-full bg-primary" aria-hidden="true" />Assistant is typing...</p>}
+        {error && <div className="space-y-3 rounded-xl border border-destructive/20 bg-destructive/[0.04] p-3"><p role="alert" className="text-sm text-destructive">{error}</p>
+          <Button variant="outline" size="sm" className="rounded-lg" onClick={() => ask(turns.at(-1)?.text ?? "", true)}>Retry message</Button></div>}
         <div ref={bottom} />
       </div>
-      <form className="flex gap-2 border-t p-4" onSubmit={event => { event.preventDefault(); void ask(draft); }}>
+      <form className="flex gap-2 border-t border-border/70 bg-white p-4" onSubmit={event => { event.preventDefault(); void ask(draft); }}>
         <Input aria-label="Your waste question" placeholder="Ask a waste question" maxLength={800}
-          value={draft} onChange={event => setDraft(event.target.value)} />
-        <Button type="submit" disabled={pending || !draft.trim()}>Send</Button>
+          value={draft} onChange={event => setDraft(event.target.value)} className="h-11 rounded-xl" />
+        <Button type="submit" disabled={pending || !draft.trim()} className="h-11 rounded-xl px-4">
+          <SendHorizonal aria-hidden="true" className="size-4" />
+          <span className="sr-only sm:not-sr-only">Send</span>
+        </Button>
       </form>
     </SheetContent>
   </Sheet>;

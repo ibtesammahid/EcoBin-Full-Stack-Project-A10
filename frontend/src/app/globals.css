@@ -5,20 +5,33 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Semantic brand tokens */
+  --color-forest: var(--forest);
+  --color-mint: var(--mint);
   --color-heading: var(--heading);
   --color-body: var(--body);
-  --text-page: clamp(2rem, 4vw, 3.25rem);
-  --text-section: clamp(1.375rem, 3vw, 2rem);
+
+  /* Typography scale */
+  --text-page: clamp(2.25rem, 5vw, 4.5rem); /* 36px -> 72px (hero) */
+  --text-section: clamp(1.75rem, 3.5vw, 3rem); /* 28px -> 48px */
+  --text-card-title: clamp(1.25rem, 1.5vw, 1.5rem); /* 20px -> 24px */
+  --text-body: clamp(1rem, 0.4vw + 0.9rem, 1.125rem); /* 16px -> 18px */
+  --text-button: clamp(0.875rem, 0.2vw + 0.825rem, 1rem); /* 14px -> 16px */
+
+  /* Layout */
   --spacing-gutter: clamp(1rem, 4vw, 3rem);
-  --spacing-section: clamp(2rem, 6vw, 5rem);
+  --spacing-section: clamp(3rem, 6vw, 5.5rem);
   --spacing-card-gap: clamp(1rem, 2vw, 1.5rem);
+  --container-max: 80rem; /* 1280px */
   --aspect-card: 4 / 3;
   --aspect-banner: 16 / 9;
+
+  /* Core UI tokens */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: system-ui, sans-serif;
-  --font-mono: ui-monospace, monospace;
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, monospace;
+  --font-heading: var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -58,87 +71,120 @@
 }
 
 :root {
-  --heading: #102A22;
-  --body: #617188;
-  --background: #F5F9F6;
-  --foreground: #617188;
-  --card: #ffffff;
-  --card-foreground: var(--body);
-  --popover: #ffffff;
-  --popover-foreground: var(--heading);
-  --primary: #166534;
-  --primary-foreground: #ffffff;
-  --secondary: #10B981;
-  --secondary-foreground: var(--heading);
-  --muted: #ebf2ed;
-  --muted-foreground: #536379;
-  --accent: #A3E635;
-  --accent-foreground: var(--heading);
+  /* ECOBIN brand palette */
+  --primary: #15803D; /* green 700 - accessible on white */
+  --primary-foreground: #FFFFFF;
+  --forest: #064E3B;
+  --accent: #A3E635; /* lime - use with dark text */
+  --accent-foreground: #102A21;
+  --background: #F8FAF8;
+  --foreground: #475569; /* body */
+  --mint: #ECFDF5;
+  --heading: #102A21;
+  --body: #475569;
+  --border: #DDE8E1;
+  --input: #94A3B8;
+
+  --card: #FFFFFF;
+  --card-foreground: #475569;
+  --popover: #FFFFFF;
+  --popover-foreground: #102A21;
+  --secondary: #ECFDF5;
+  --secondary-foreground: #064E3B;
+  --muted: #F1F7F3;
+  --muted-foreground: #526277;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #cbd8cf;
-  --input: #76867c;
-  --ring: var(--primary);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: var(--card);
-  --sidebar-foreground: var(--heading);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent);
-  --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
+  --ring: #15803D;
+
+  --chart-1: #15803D;
+  --chart-2: #064E3B;
+  --chart-3: #A3E635;
+  --chart-4: #34D399;
+  --chart-5: #86EFAC;
+
+  --radius: 0.75rem; /* 12px base -> cards 16-24px via xl/2xl */
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #102A21;
+  --sidebar-primary: #15803D;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #ECFDF5;
+  --sidebar-accent-foreground: #064E3B;
+  --sidebar-border: #DDE8E1;
+  --sidebar-ring: #15803D;
 }
 
 .dark {
-  --heading: #f5f9f6;
-  --body: #cbd5e1;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  /* Preserve existing dark theme behavior while aligning to brand hues */
+  --heading: #F5FAF7;
+  --body: #CBD5E1;
+  --background: #0F1A16;
+  --foreground: #CBD5E1;
+  --card: #15231D;
+  --card-foreground: #CBD5E1;
+  --popover: #15231D;
+  --popover-foreground: #F5FAF7;
+  --primary: #4ADE80;
+  --primary-foreground: #052E16;
+  --secondary: #1A332A;
+  --secondary-foreground: #ECFDF5;
+  --muted: #1A2A24;
+  --muted-foreground: #94A3B8;
+  --accent: #A3E635;
+  --accent-foreground: #102A21;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --border: #294038;
+  --input: #4B635A;
+  --ring: #4ADE80;
+  --chart-1: #4ADE80;
+  --chart-2: #86EFAC;
+  --chart-3: #A3E635;
+  --chart-4: #34D399;
+  --chart-5: #D9F99D;
+  --sidebar: #13201A;
+  --sidebar-foreground: #F5FAF7;
+  --sidebar-primary: #4ADE80;
+  --sidebar-primary-foreground: #052E16;
+  --sidebar-accent: #1A332A;
+  --sidebar-accent-foreground: #ECFDF5;
+  --sidebar-border: #294038;
+  --sidebar-ring: #4ADE80;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: var(--text-body);
+    line-height: 1.65;
+    text-rendering: optimizeLegibility;
+  }
+  :where(h1, h2, h3, h4, h5, h6) {
+    @apply font-heading text-heading;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :where(a, button, input, select, textarea, [role="button"]) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  fieldset, main, section, article, label { min-inline-size: 0; }
+  select, input, textarea, img { max-inline-size: 100%; }
+  main, [role="dialog"], [role="alertdialog"] { overflow-wrap: anywhere; }
+  :focus-visible { scroll-margin-block: 5rem; }
+  :where(main, footer, header) :where(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
@@ -149,24 +195,24 @@
   gap: var(--spacing-card-gap);
 }
 
-@layer base {
-  :where(h1, h2, h3, h4) {
-    @apply text-heading;
-  }
-  :focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 3px;
-  }
+@utility surface-card {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  box-shadow: 0 1px 2px rgb(16 42 33 / 0.04), 0 8px 24px rgb(16 42 33 / 0.04);
 }
-@layer base {
-  fieldset, main, section, article, label { min-inline-size: 0; }
-  select, input, textarea, img { max-inline-size: 100%; }
-  main, [role="dialog"], [role="alertdialog"] { overflow-wrap: anywhere; }
-  :focus-visible { scroll-margin-block: 5rem; }
-  :where(main, footer, header) :where(a, button, input, select, textarea):focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
+
+@utility section-shell {
+  padding-inline: var(--spacing-gutter);
+  padding-block: var(--spacing-section);
+}
+
+@utility container-shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: var(--container-max);
+  padding-inline: var(--spacing-gutter);
 }
 
 [data-slot="dialog-content"], [data-slot="alert-dialog-content"] {

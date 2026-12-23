@@ -20,6 +20,7 @@ export interface PublicArea {
 
 export interface ParsedCatalog<T> {
   items: T[];
+  total: number | null;
   error: string | null;
 }
 
@@ -57,7 +58,7 @@ function text(value: unknown, max: number) {
 
 export function parsePublicCategories(payload: unknown): ParsedCatalog<PublicCategory> {
   if (!payload || typeof payload !== "object" || !("categories" in payload) || !Array.isArray(payload.categories)) {
-    return { items: [], error: "The category service returned an invalid response." };
+    return { items: [], total: null, error: "The category service returned an invalid response." };
   }
   const items: PublicCategory[] = [];
   for (const value of payload.categories) {
@@ -81,12 +82,15 @@ export function parsePublicCategories(payload: unknown): ParsedCatalog<PublicCat
       isActive: true,
     });
   }
-  return { items, error: null };
+  const total = "total" in payload && typeof payload.total === "number" && Number.isFinite(payload.total) && payload.total >= 0
+    ? payload.total
+    : null;
+  return { items, total, error: null };
 }
 
 export function parseActiveAreas(payload: unknown): ParsedCatalog<PublicArea> {
   if (!payload || typeof payload !== "object" || !("areas" in payload) || !Array.isArray(payload.areas)) {
-    return { items: [], error: "The area service returned an invalid response." };
+    return { items: [], total: null, error: "The area service returned an invalid response." };
   }
   const items: PublicArea[] = [];
   for (const value of payload.areas) {
@@ -97,7 +101,10 @@ export function parseActiveAreas(payload: unknown): ParsedCatalog<PublicArea> {
     if (typeof record.id !== "string" || !record.id || !name) continue;
     items.push({ id: record.id, name, city: text(record.city, 100), description: text(record.description, 300), isActive: true });
   }
-  return { items, error: null };
+  const total = "total" in payload && typeof payload.total === "number" && Number.isFinite(payload.total) && payload.total >= 0
+    ? payload.total
+    : null;
+  return { items, total, error: null };
 }
 
 export function pickupHref(role: unknown) {

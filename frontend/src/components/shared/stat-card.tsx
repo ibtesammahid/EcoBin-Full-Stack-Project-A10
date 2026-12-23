@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+﻿import type { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface StatCardProps {
@@ -9,13 +9,13 @@ interface StatCardProps {
 
 export function StatCard({ label, value, description }: StatCardProps) {
   return (
-    <Card className="h-full">
-      <CardContent className="flex flex-1 flex-col gap-2">
-        <dl>
-          <dt className="text-sm font-medium">{label}</dt>
-          <dd className="mt-1 text-3xl font-semibold text-heading tabular-nums">{value}</dd>
+    <Card className="h-full border-border/80 bg-white">
+      <CardContent className="flex flex-1 flex-col gap-3 p-5">
+        <dl className="space-y-2">
+          <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
+          <dd className="font-heading text-3xl font-semibold tracking-tight text-heading tabular-nums">{value}</dd>
         </dl>
-        {description && <p className="mt-auto text-sm">{description}</p>}
+        {description && <p className="mt-auto text-sm leading-6 text-muted-foreground">{description}</p>}
       </CardContent>
     </Card>
   );

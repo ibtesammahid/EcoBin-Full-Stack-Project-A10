@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useListQuery, ListControls, ListPages } from "@/components/shared/list-controls";
 
@@ -42,9 +42,9 @@ async function jsonResult(response: Response) {
 }
 
 function formatDate(value?: string) {
-  if (!value) return "—";
+  if (!value) return "â€”";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "â€”" : date.toLocaleString();
 }
 
 export function OperatorManagement() {
@@ -194,24 +194,24 @@ export function OperatorManagement() {
     }
   }
 
-  return <section className="mx-auto w-full max-w-7xl space-y-6">
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="space-y-2">
-        <p className="text-sm font-semibold uppercase tracking-wide text-primary">Admin workspace</p>
-        <h1 className="text-page font-bold tracking-tight text-heading">Operators</h1>
-        <p className="max-w-3xl leading-7">Create operator accounts, review assignments, and manage access. Inactive operators cannot sign in to the API or receive new assignments.</p>
+  return <section className="space-y-5">
+    <div className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-card p-5 shadow-sm shadow-black/[0.02] sm:flex-row sm:items-end sm:justify-between sm:p-6">
+      <div>
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">Admin workspace</p>
+        <h1 className="mt-2 font-heading text-page font-bold tracking-tight text-heading">Operators</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">Create operator accounts, review assignments, and manage access. Inactive operators cannot sign in to the API or receive new assignments.</p>
       </div>
-      <Button type="button" className="min-h-11 shrink-0" onClick={() => setCreateOpen(true)}><Plus aria-hidden="true" />Create operator</Button>
-    </header>
+      <Button type="button" className="min-h-11 shrink-0 rounded-xl" onClick={() => setCreateOpen(true)}><Plus aria-hidden="true" />Create operator</Button>
+    </div>
 
     <ListControls list={list} label="Name, email or phone" statuses={["active", "inactive"]} alphabetical />
 
     {error && <ErrorMessage onRetry={loadError?.key === queryKey ? () => setRefresh(n => n + 1) : undefined}>{error}</ErrorMessage>}
-    {notice && <p className="text-sm font-medium text-primary" role="status">{notice}</p>}
+    {notice && <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">{notice}</p>}
 
     <div className="rounded-2xl border bg-card p-4 sm:p-5 space-y-3">
       <div><h2 className="text-xl font-semibold">Operator performance</h2><p className="text-sm text-muted-foreground">Assigned/completed requests and actual collected/recycled kg per operator.</p></div>
-      {statsError ? <ErrorMessage onRetry={() => { setStatsError(""); setRefresh(n => n + 1); }}>{statsError}</ErrorMessage> : !stats ? <p className="text-sm text-muted-foreground" role="status">Loading operator stats…</p> : stats.length === 0 ? <EmptyState title="No operators yet" description="Operator stats will appear when operator accounts exist." /> : (
+      {statsError ? <ErrorMessage onRetry={() => { setStatsError(""); setRefresh(n => n + 1); }}>{statsError}</ErrorMessage> : !stats ? <p className="text-sm text-muted-foreground" role="status">Loading operator statsâ€¦</p> : stats.length === 0 ? <EmptyState title="No operators yet" description="Operator stats will appear when operator accounts exist." /> : (
         <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="py-2 pr-3">Operator</th><th className="py-2 pr-3">Assigned</th><th className="py-2 pr-3">Completed</th><th className="py-2 pr-3">Collected kg</th><th className="py-2">Recycled kg</th></tr></thead><tbody>
           {stats.map((row) => <tr key={row.id} className="border-b last:border-0"><td className="py-2 pr-3"><span className="font-medium">{row.name}</span><span className="block text-xs text-muted-foreground">{row.email}{row.isActive ? "" : " ? Inactive"}</span></td><td className="py-2 pr-3">{row.assigned}</td><td className="py-2 pr-3">{row.completed}</td><td className="py-2 pr-3">{row.collectedKg}</td><td className="py-2">{row.recycledKg}</td></tr>)}
         </tbody></table></div>
@@ -219,7 +219,7 @@ export function OperatorManagement() {
     </div>
 
     <div className="rounded-2xl border bg-card p-2 sm:p-4">
-      {loading ? <p className="p-8 text-center text-sm text-muted-foreground" role="status">Loading operators…</p> : operators.length ? <>
+      {loading ? <p className="p-8 text-center text-sm text-muted-foreground" role="status">Loading operatorsâ€¦</p> : operators.length ? <>
         <Table>
           <TableHeader><TableRow><TableHead>Operator</TableHead><TableHead>Phone</TableHead><TableHead>Assignments</TableHead><TableHead>Status</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
           <TableBody>{operators.map(operator => <TableRow key={operator.id}>
@@ -230,13 +230,13 @@ export function OperatorManagement() {
                 <span className="min-w-0"><span className="block truncate font-semibold text-heading">{operator.name}</span><span className="block truncate text-xs text-muted-foreground">{operator.email}</span></span>
               </div>
             </TableCell>
-            <TableCell>{operator.phone || "—"}</TableCell>
+            <TableCell>{operator.phone || "â€”"}</TableCell>
             <TableCell><span className="block">{operator.assignedRequests} total</span><span className="block text-xs text-muted-foreground">{operator.unresolvedRequests} unresolved</span></TableCell>
             <TableCell><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${operator.isActive ? "bg-emerald-100 text-emerald-800" : "bg-muted text-muted-foreground"}`}>{operator.isActive ? "Active" : "Inactive"}</span></TableCell>
             <TableCell><div className="flex items-center justify-end gap-1">
               <Button type="button" variant="ghost" size="icon-sm" aria-label={`View ${operator.name}`} onClick={() => void viewDetails(operator)}><Eye aria-hidden="true" /></Button>
               <Button type="button" variant="ghost" size="icon-sm" aria-label={`Edit ${operator.name}`} onClick={() => setEditing(operator)}><Pencil aria-hidden="true" /></Button>
-              <Button type="button" variant="ghost" size="sm" disabled={busyId === operator.id} onClick={() => void toggleActive(operator)}>{busyId === operator.id ? "Saving…" : operator.isActive ? "Deactivate" : "Activate"}</Button>
+              <Button type="button" variant="ghost" size="sm" disabled={busyId === operator.id} onClick={() => void toggleActive(operator)}>{busyId === operator.id ? "Savingâ€¦" : operator.isActive ? "Deactivate" : "Activate"}</Button>
               <Button type="button" variant="ghost" size="icon-sm" aria-label={`Delete ${operator.name}`} onClick={() => setDeleteCandidate(operator)}><Trash2 aria-hidden="true" className="text-destructive" /></Button>
             </div></TableCell>
           </TableRow>)}</TableBody>
@@ -252,20 +252,20 @@ export function OperatorManagement() {
     {editing && <EditOperatorDialog key={editing.id} operator={editing} onOpenChange={open => { if (!open) setEditing(null); }} onSaved={name => { setNotice(`${name} was updated.`); setEditing(null); setRefresh(value => value + 1); }} />}
 
     <Dialog open={!!details} onOpenChange={open => { if (!open) { setDetails(null); setDetailsError(""); setAssignable([]); setNewAssignment(""); setAssignmentError(""); } }}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90svh] overflow-y-auto rounded-2xl sm:max-w-2xl">
         {details && <>
           <DialogHeader>
-            <DialogTitle>{details.operator.name}</DialogTitle>
+            <DialogTitle className="font-heading text-xl text-heading">{details.operator.name}</DialogTitle>
             <DialogDescription>Operator account details and assignment summary.</DialogDescription>
           </DialogHeader>
-          {detailsLoading && <p role="status" className="text-sm text-muted-foreground">Refreshing details…</p>}
+          {detailsLoading && <p role="status" className="text-sm text-muted-foreground">Refreshing detailsâ€¦</p>}
           {detailsError && <ErrorMessage>{detailsError}</ErrorMessage>}
           <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
             {details.operator.image ? <Image unoptimized src={details.operator.image} alt="" width={96} height={96} className="size-24 rounded-xl border object-cover" />
               : <span className="grid size-24 place-items-center rounded-xl bg-muted text-primary"><UserRound aria-hidden="true" className="size-10" /></span>}
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div><dt className="font-semibold text-heading">Email</dt><dd className="break-all">{details.operator.email}</dd></div>
-              <div><dt className="font-semibold text-heading">Phone</dt><dd>{details.operator.phone || "—"}</dd></div>
+              <div><dt className="font-semibold text-heading">Phone</dt><dd>{details.operator.phone || "â€”"}</dd></div>
               <div><dt className="font-semibold text-heading">Status</dt><dd>{details.operator.isActive ? "Active" : "Inactive"}</dd></div>
               <div><dt className="font-semibold text-heading">Created</dt><dd>{formatDate(details.operator.createdAt)}</dd></div>
             </dl>
@@ -283,15 +283,15 @@ export function OperatorManagement() {
               <div className="space-y-2">
                 <Label htmlFor="operator-assignment">Available collection request</Label>
                 <select id="operator-assignment" value={newAssignment} onChange={event => setNewAssignment(event.target.value)}
-                  className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                  className="block h-11 w-full rounded-xl border border-input bg-white px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30">
                   <option value="">Choose a request</option>
                   {assignable.map(item => <option key={item.requestNumber} value={item.requestNumber}>
-                    {item.requestNumber} · {item.customerName} · {item.areaName || "Area unavailable"}
+                    {item.requestNumber} Â· {item.customerName} Â· {item.areaName || "Area unavailable"}
                   </option>)}
                 </select>
               </div>
               {assignmentError && <ErrorMessage>{assignmentError}</ErrorMessage>}
-              <LoadingButton type="button" loading={assigning} disabled={!newAssignment} onClick={() => void assignRequest()}>Assign request</LoadingButton>
+              <LoadingButton type="button" loading={assigning} disabled={!newAssignment} className="rounded-xl" onClick={() => void assignRequest()}>Assign request</LoadingButton>
             </> : <p className="text-sm text-muted-foreground">No unassigned collection requests are available right now.</p>}
           </div>
           <div className="space-y-2">
@@ -307,14 +307,14 @@ export function OperatorManagement() {
     </Dialog>
 
     <AlertDialog open={!!deleteCandidate} onOpenChange={open => { if (!open && !deleting) setDeleteCandidate(null); }}>
-      <AlertDialogContent>
+      <AlertDialogContent className="rounded-2xl">
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2"><ShieldAlert aria-hidden="true" className="size-5 text-destructive" />Delete operator account?</AlertDialogTitle>
           <AlertDialogDescription>Only unused operator accounts can be deleted. Accounts with request history are kept for record integrity; deactivate them after work is resolved instead.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-          <AlertDialogAction disabled={deleting} className="bg-destructive text-white hover:bg-destructive/90" onClick={event => { event.preventDefault(); void confirmDelete(); }}>{deleting ? "Checking…" : "Delete operator"}</AlertDialogAction>
+          <AlertDialogCancel disabled={deleting} className="rounded-xl">Cancel</AlertDialogCancel>
+          <AlertDialogAction disabled={deleting} className="rounded-xl bg-destructive text-white hover:bg-destructive/90" onClick={event => { event.preventDefault(); void confirmDelete(); }}>{deleting ? "Checkingâ€¦" : "Delete operator"}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -341,8 +341,8 @@ function CreateOperatorDialog({ open, onOpenChange, onSaved }: { open: boolean; 
     }
   });
   return <Dialog open={open} onOpenChange={next => { if (!isSubmitting) { if (!next) { setMessage(""); reset(); } onOpenChange(next); } }}>
-    <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
-      <DialogHeader><DialogTitle>Create operator account</DialogTitle><DialogDescription>The operator is created with the OPERATOR role and an active account status.</DialogDescription></DialogHeader>
+    <DialogContent className="max-h-[90svh] overflow-y-auto rounded-2xl sm:max-w-2xl">
+      <DialogHeader><DialogTitle className="font-heading text-xl text-heading">Create operator account</DialogTitle><DialogDescription>The operator is created with the OPERATOR role and an active account status.</DialogDescription></DialogHeader>
       <form onSubmit={submit} className="space-y-4" noValidate>
         {message && <ErrorMessage>{message}</ErrorMessage>}
         <div className="grid gap-4 sm:grid-cols-2">
@@ -353,7 +353,7 @@ function CreateOperatorDialog({ open, onOpenChange, onSaved }: { open: boolean; 
           <div className="space-y-2"><Label htmlFor="create-operator-password">Temporary password</Label><Input id="create-operator-password" type="password" autoComplete="new-password" aria-invalid={!!errors.password} {...register("password", { required: "Password is required.", minLength: { value: MIN_PASSWORD_LENGTH, message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` }, maxLength: { value: MAX_PASSWORD_LENGTH, message: `Password must be at most ${MAX_PASSWORD_LENGTH} characters.` } })} />{errors.password && <p className="text-sm text-destructive" role="alert">{errors.password.message}</p>}</div>
           <div className="space-y-2"><Label htmlFor="create-operator-confirm">Confirm password</Label><Input id="create-operator-confirm" type="password" autoComplete="new-password" aria-invalid={!!errors.confirmPassword} {...register("confirmPassword", { required: "Confirm the password.", validate: value => value === getValues("password") || "Passwords must match." })} />{errors.confirmPassword && <p className="text-sm text-destructive" role="alert">{errors.confirmPassword.message}</p>}</div>
         </div>
-        <LoadingButton type="submit" className="min-h-11 w-full sm:w-auto" loading={isSubmitting}>Create operator</LoadingButton>
+        <LoadingButton type="submit" className="min-h-11 w-full rounded-xl sm:w-auto" loading={isSubmitting}>Create operator</LoadingButton>
       </form>
     </DialogContent>
   </Dialog>;
@@ -375,18 +375,21 @@ function EditOperatorDialog({ operator, onOpenChange, onSaved }: { operator: Ope
     }
   });
   return <Dialog open onOpenChange={next => { if (!isSubmitting) onOpenChange(next); }}>
-    <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
-      <DialogHeader><DialogTitle>Edit operator</DialogTitle><DialogDescription>Update contact details or avatar. Email and role remain managed by the account record.</DialogDescription></DialogHeader>
+    <DialogContent className="max-h-[90svh] overflow-y-auto rounded-2xl sm:max-w-xl">
+      <DialogHeader><DialogTitle className="font-heading text-xl text-heading">Edit operator</DialogTitle><DialogDescription>Update contact details or avatar. Email and role remain managed by the account record.</DialogDescription></DialogHeader>
       <form onSubmit={submit} className="space-y-4" noValidate>
         {message && <ErrorMessage>{message}</ErrorMessage>}
         <div className="space-y-2"><Label htmlFor="edit-operator-name">Full name</Label><Input id="edit-operator-name" aria-invalid={!!errors.name} {...register("name", { required: "Name is required.", validate: value => validName(value) || "Enter a full name of 2 to 100 characters." })} />{errors.name && <p className="text-sm text-destructive" role="alert">{errors.name.message}</p>}</div>
         <div className="space-y-2"><Label htmlFor="edit-operator-phone">Phone</Label><Input id="edit-operator-phone" type="tel" aria-invalid={!!errors.phone} {...register("phone", { required: "Phone is required.", validate: value => validPhone(value) || "Enter a phone number with 7 to 15 digits." })} />{errors.phone && <p className="text-sm text-destructive" role="alert">{errors.phone.message}</p>}</div>
         <Controller control={control} name="image" render={({ field }) => <ImageUploader purpose="operatorAvatar" value={field.value || null} onChange={value => field.onChange(value ?? "")} />} />
         <div className="flex gap-3">
-          <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => onOpenChange(false)}>Cancel</Button>
-          <LoadingButton type="submit" loading={isSubmitting}>Save changes</LoadingButton>
+          <Button type="button" variant="outline" className="rounded-xl" disabled={isSubmitting} onClick={() => onOpenChange(false)}>Cancel</Button>
+          <LoadingButton type="submit" loading={isSubmitting} className="rounded-xl">Save changes</LoadingButton>
         </div>
       </form>
     </DialogContent>
   </Dialog>;
 }
+
+
+

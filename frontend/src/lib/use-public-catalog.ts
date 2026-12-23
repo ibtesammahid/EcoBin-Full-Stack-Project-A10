@@ -49,6 +49,7 @@ export function useActiveCategories(pageSize = 50) {
 
 export function useActiveAreas(pageSize = 50) {
   const [areas, setAreas] = useState<PublicArea[] | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const reload = useCallback(() => setAttempt(value => value + 1), []);
@@ -57,6 +58,7 @@ export function useActiveAreas(pageSize = 50) {
     const controller = new AbortController();
     async function load() {
       setAreas(null);
+      setTotal(null);
       setError("");
       try {
         const response = await fetch(`${apiUrl}/api/areas?page=1&pageSize=${pageSize}`, {
@@ -68,10 +70,14 @@ export function useActiveAreas(pageSize = 50) {
         if (!response.ok) throw new Error("Area request failed");
         const result = parseActiveAreas(await response.json());
         if (result.error) throw new Error(result.error);
-        if (!controller.signal.aborted) setAreas(result.items);
+        if (!controller.signal.aborted) {
+          setAreas(result.items);
+          setTotal(result.total);
+        }
       } catch (cause) {
         if (!controller.signal.aborted) {
           setAreas([]);
+          setTotal(null);
           setError(cause instanceof Error ? cause.message : "Could not load service areas.");
         }
       }
@@ -80,5 +86,5 @@ export function useActiveAreas(pageSize = 50) {
     return () => controller.abort();
   }, [attempt, pageSize]);
 
-  return { areas, loading: areas === null && !error, error, reload };
+  return { areas, total, loading: areas === null && !error, error, reload };
 }

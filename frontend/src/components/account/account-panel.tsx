@@ -1,11 +1,12 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, type UseFormRegisterReturn } from "react-hook-form";
-import { Button } from "@/components/ui/button";
+import { Eye, EyeOff, Lock, Mail, Phone, UserRound } from "lucide-react";
+import { AuthLayout } from "@/components/account/auth-layout";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorMessage } from "@/components/shared/feedback";
@@ -14,6 +15,8 @@ import { Logo } from "@/components/shared/logo";
 import { authClient } from "@/lib/auth-client";
 import { dashboardPath } from "@/lib/dashboard-path";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, validName, validPhone } from "@/lib/account-rules";
+import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
 interface Fields {
   name: string;
@@ -23,21 +26,61 @@ interface Fields {
   confirmPassword: string;
 }
 
-function Field({ label, registration, error, type = "text", autoComplete }: {
+function GoogleIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4">
+      <path fill="#4285F4" d="M21.805 10.023h-9.79v3.955h5.627c-.243 1.304-.975 2.41-2.075 3.152v2.62h3.357c1.965-1.81 3.098-4.478 3.098-7.645 0-.737-.066-1.446-.217-2.082Z" />
+      <path fill="#34A853" d="M12.015 22c2.82 0 5.184-.935 6.912-2.53l-3.357-2.62c-.93.624-2.12.993-3.555.993-2.734 0-5.05-1.846-5.876-4.326H2.67v2.705A9.998 9.998 0 0 0 12.015 22Z" />
+      <path fill="#FBBC05" d="M6.139 13.517A6.01 6.01 0 0 1 5.825 12c0-.527.091-1.037.314-1.517V7.778H2.67A9.998 9.998 0 0 0 2 12c0 1.614.386 3.141 1.072 4.497l3.067-2.98Z" />
+      <path fill="#EA4335" d="M12.015 5.958c1.533 0 2.91.527 3.992 1.561l2.996-2.996C17.193 2.793 14.83 1.75 12.015 1.75A9.998 9.998 0 0 0 2.67 7.778l3.469 2.705c.826-2.48 3.142-4.525 5.876-4.525Z" />
+    </svg>
+  );
+}
+
+function Field({
+  label,
+  registration,
+  error,
+  type = "text",
+  autoComplete,
+  icon: Icon,
+  trailing,
+}: {
   label: string;
   registration: UseFormRegisterReturn;
   error?: string;
   type?: string;
   autoComplete: string;
+  icon: typeof Mail;
+  trailing?: ReactNode;
 }) {
   const id = registration.name;
-  return <div className="space-y-1.5">
-    <Label htmlFor={id}>{label}</Label>
-    <Input {...registration} id={id} type={type} autoComplete={autoComplete} className="h-11"
-      aria-invalid={!!error} aria-describedby={error ? id + "-error" : undefined} />
-    {error && <ErrorMessage id={id + "-error"}>{error}</ErrorMessage>}
-  </div>;
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id} className="text-sm font-medium text-heading">{label}</Label>
+      <div className="relative">
+        <Icon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          {...registration}
+          id={id}
+          type={type}
+          autoComplete={autoComplete}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={cn(
+            "h-11 rounded-xl border-border bg-white pl-10 pr-4 text-base shadow-none transition-[border-color,box-shadow,background-color] sm:text-sm",
+            "placeholder:text-muted-foreground/80 hover:border-primary/30 focus-visible:ring-primary/20",
+            trailing && "pr-11",
+            error && "border-destructive/60 focus-visible:ring-destructive/15"
+          )}
+        />
+        {trailing}
+      </div>
+      {error && <ErrorMessage id={`${id}-error`}>{error}</ErrorMessage>}
+    </div>
+  );
 }
+
 
 export function AccountPanel({ mode }: { mode: "register" | "login" }) {
   const { data, isPending, refetch } = authClient.useSession();
@@ -53,13 +96,24 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
   const user = data?.user;
   const needsPhone = !!user && !user.phone;
   const router = useRouter();
+
   useEffect(() => {
     if (isPending || !user || user.isActive !== true || !user.phone) return;
     const destination = dashboardPath(user.role);
     if (destination !== "/login") router.replace(destination);
   }, [isPending, router, user]);
-  const phone = () => <Field label="Phone number" autoComplete="tel" type="tel" error={errors.phone?.message}
-    registration={register("phone", { validate: value => validPhone(value) || "Enter a phone number with 7 to 15 digits." })} />;
+
+  const phone = () => (
+    <Field
+      label="Phone number"
+      autoComplete="tel"
+      type="tel"
+      icon={Phone}
+      error={errors.phone?.message}
+      registration={register("phone", { validate: (value) => validPhone(value) || "Enter a phone number with 7 to 15 digits." })}
+    />
+  );
+
   async function submit(fields: Fields) {
     if (submitting.current || busy) return;
     submitting.current = true;
@@ -90,11 +144,18 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
     setMessage("");
     setBusy(true);
     try {
-      const result = user ? await authClient.signOut() : await authClient.signIn.social({
-        provider: "google", callbackURL: "/login", errorCallbackURL: "/login?error=oauth",
-      });
+      const result = user
+        ? await authClient.signOut()
+        : await authClient.signIn.social({
+            provider: "google",
+            callbackURL: "/login",
+            errorCallbackURL: "/login?error=oauth",
+          });
       if (result.error) setMessage(result.error.message || "Could not complete the request.");
-      else if (user) { reset(); await refetch(); }
+      else if (user) {
+        reset();
+        await refetch();
+      }
     } catch {
       setMessage("Could not reach the account service. Try again.");
     } finally {
@@ -102,44 +163,187 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
     }
   }
 
-  const heading = user ? (needsPhone ? "Add your phone number" : "Your account") : (signup ? "Create an account" : "Log in");
-  return <main className="mx-auto grid min-h-svh w-full max-w-lg content-center px-gutter py-10">
-    <section className="space-y-6 rounded-2xl border bg-card p-6 text-card-foreground shadow-sm sm:p-9">
-      <Link href="/" aria-label="ECOBIN home"><Logo /></Link>
-      {isPending ? <p role="status">Checking your session…</p> : <>
-        <h1 className="text-3xl font-semibold text-heading">{heading}</h1>
-        {user && <p>Signed in as {user.name} · {user.role}</p>}
-        {(!user || needsPhone) && <form className="space-y-4" noValidate onSubmit={event => void handleSubmit(submit)(event)}>
-          {!user && signup && <Field label="Full name" autoComplete="name" error={errors.name?.message}
-            registration={register("name", { validate: v => validName(v) || "Enter your full name (2 to 100 characters)." })} />}
-          {!user && <Field label="Email" type="email" autoComplete="email" error={errors.email?.message}
-            registration={register("email", { required: "Enter your email.", pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Enter a valid email." } })} />}
-          {(needsPhone || signup) && phone()}
-          {!user && <>
-            <Field label="Password" type={visible ? "text" : "password"} autoComplete={signup ? "new-password" : "current-password"}
-              error={errors.password?.message} registration={register("password", { required: "Enter your password.",
-                ...(signup && { minLength: { value: MIN_PASSWORD_LENGTH, message: "Use at least 8 characters." },
-                  maxLength: { value: MAX_PASSWORD_LENGTH, message: "Use at most 128 characters." } }) })} />
-            {signup && <Field label="Confirm password" type={visible ? "text" : "password"} autoComplete="new-password"
-              error={errors.confirmPassword?.message} registration={register("confirmPassword", {
-                validate: value => value === getValues("password") || "Passwords must match.",
-              })} />}
-            <Button variant="ghost" type="button" aria-pressed={visible} onClick={() => setVisible(!visible)}>
-              {visible ? "Hide password" : "Show password"}
-            </Button>
-          </>}
-          <LoadingButton className="h-11 w-full" type="submit" loading={isSubmitting} disabled={busy}>
-            {needsPhone ? "Save phone number" : heading}
+  const heading = user ? (needsPhone ? "Add your phone number" : "Your account") : signup ? "Create Your Account" : "Welcome Back";
+  const intro = user
+    ? needsPhone
+      ? "Add a phone number to finish setting up your account."
+      : "You are signed in to ECOBIN."
+    : signup
+      ? "Join ECOBIN to schedule pickups and track responsible recycling."
+      : "Sign in to manage pickups, track requests, and stay connected.";
+
+  const passwordToggle = !user ? (
+    <button
+      type="button"
+      aria-label={visible ? "Hide password" : "Show password"}
+      aria-pressed={visible}
+      onClick={() => setVisible(!visible)}
+      className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {visible ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+    </button>
+  ) : undefined;
+
+  const formContent = (
+    <div className="space-y-7">
+      <div className="space-y-5">
+        <Link
+          href="/"
+          aria-label="ECOBIN home"
+          className="inline-flex rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <Logo />
+        </Link>
+        <div className="space-y-2">
+          {isPending ? (
+            <p role="status" aria-live="polite" className="text-sm font-medium text-muted-foreground">Checking your session...</p>
+          ) : (
+            <>
+              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
+                {user ? "Account" : signup ? "Get started" : "Account access"}
+              </p>
+              <h1 className="font-heading text-3xl font-bold tracking-tight text-heading sm:text-4xl">{heading}</h1>
+              <p className="text-sm leading-7 text-muted-foreground sm:text-base">{intro}</p>
+            </>
+          )}
+        </div>
+      </div>
+
+      {!isPending && (
+        <>
+          {user && <p className="rounded-xl border border-border bg-mint/40 px-4 py-3 text-sm text-body">Signed in as <span className="font-medium text-heading">{user.name}</span> · {user.role}</p>}
+
+          {(!user || needsPhone) && (
+            <form className="space-y-4" noValidate onSubmit={(event) => void handleSubmit(submit)(event)}>
+              {!user && signup && (
+                <Field
+                  label="Full name"
+                  autoComplete="name"
+                  icon={UserRound}
+                  error={errors.name?.message}
+                  registration={register("name", { validate: (v) => validName(v) || "Enter your full name (2 to 100 characters)." })}
+                />
+              )}
+              {!user && (
+                <Field
+                  label="Email"
+                  type="email"
+                  autoComplete="email"
+                  icon={Mail}
+                  error={errors.email?.message}
+                  registration={register("email", {
+                    required: "Enter your email.",
+                    pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Enter a valid email." },
+                  })}
+                />
+              )}
+              {(needsPhone || signup) && phone()}
+              {!user && (
+                <>
+                  <Field
+                    label="Password"
+                    type={visible ? "text" : "password"}
+                    autoComplete={signup ? "new-password" : "current-password"}
+                    icon={Lock}
+                    error={errors.password?.message}
+                    trailing={passwordToggle}
+                    registration={register("password", {
+                      required: "Enter your password.",
+                      ...(signup && {
+                        minLength: { value: MIN_PASSWORD_LENGTH, message: "Use at least 8 characters." },
+                        maxLength: { value: MAX_PASSWORD_LENGTH, message: "Use at most 128 characters." },
+                      }),
+                    })}
+                  />
+                  {signup && (
+                    <Field
+                      label="Confirm password"
+                      type={visible ? "text" : "password"}
+                      autoComplete="new-password"
+                      icon={Lock}
+                      error={errors.confirmPassword?.message}
+                      trailing={passwordToggle}
+                      registration={register("confirmPassword", {
+                        validate: (value) => value === getValues("password") || "Passwords must match.",
+                      })}
+                    />
+                  )}
+                </>
+              )}
+              <LoadingButton className="mt-2 h-11 w-full rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/15 hover:bg-primary/90" type="submit" loading={isSubmitting} disabled={busy}>
+                {needsPhone ? "Save phone number" : heading}
+              </LoadingButton>
+            </form>
+          )}
+
+          {(message || (oauthError && !user)) && <ErrorMessage>{message || "Google sign-in did not complete. Try again."}</ErrorMessage>}
+
+          {!user && (
+            <div className="flex items-center gap-3 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+              <span className="h-px flex-1 bg-border" aria-hidden="true" />
+              <span>Or</span>
+              <span className="h-px flex-1 bg-border" aria-hidden="true" />
+            </div>
+          )}
+
+          <LoadingButton
+            className="h-11 w-full rounded-xl border-border bg-white text-foreground hover:bg-mint/40"
+            type="button"
+            variant="outline"
+            loading={busy}
+            disabled={isSubmitting}
+            onClick={accountAction}
+          >
+            {!busy && !user && <GoogleIcon />}
+            {user ? "Log out" : "Continue with Google"}
           </LoadingButton>
-        </form>}
-        {(message || (oauthError && !user)) && <ErrorMessage>{message || "Google sign-in did not complete. Try again."}</ErrorMessage>}
-        <LoadingButton className="h-11 w-full" type="button" variant="outline" loading={busy} disabled={isSubmitting} onClick={accountAction}>
-          {user ? "Log out" : "Continue with Google"}
-        </LoadingButton>
-        {!user && <Link className="block text-center text-sm font-medium text-primary underline" href={signup ? "/login" : "/register"}>
-          {signup ? "Already registered? Log in" : "Create an account"}
-        </Link>}
-      </>}
-    </section>
-  </main>;
+
+          {!user && (
+            <p className="text-center text-sm text-muted-foreground">
+              {signup ? "Already registered? " : "Don’t have an account? "}
+              <Link
+                className="font-semibold text-primary underline-offset-4 transition-colors hover:text-forest hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                href={signup ? "/login" : "/register"}
+              >
+                {signup ? "Log in" : "Create an account"}
+              </Link>
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+
+  const layout = user
+    ? {
+        imageSrc: signup ? "/images/register.webp" : "/images/login.webp",
+        imageAlt: signup ? "Volunteers planting trees and supporting recycling" : "Modern recycling facility in green tones",
+        imageTagline: needsPhone ? "One last step for a cleaner routine." : "Your ECOBIN account, ready when you are.",
+        imageMessage: needsPhone
+          ? "Add your phone number so pickup updates and account actions stay connected."
+          : "Manage your requests and keep track of responsible collection in one place.",
+        formSide: "right" as const,
+      }
+    : signup
+      ? {
+          imageSrc: "/images/register.webp",
+          imageAlt: "Volunteers planting trees and supporting recycling",
+          imageTagline: "Join the movement for cleaner communities.",
+          imageMessage: "Create your account to request pickups, follow progress, and support responsible recycling.",
+          formSide: "left" as const,
+        }
+      : {
+          imageSrc: "/images/login.webp",
+          imageAlt: "Modern recycling facility in green tones",
+          imageTagline: "A cleaner routine starts here.",
+          imageMessage: "Sign in to manage pickups, track requests, and keep your recycling efforts moving.",
+          formSide: "right" as const,
+        };
+
+  return <AuthLayout {...layout}>{formContent}</AuthLayout>;
 }
+
+
+
+
+

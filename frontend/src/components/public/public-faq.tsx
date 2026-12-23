@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
@@ -26,10 +26,19 @@ const questions = [
 ];
 
 export function PublicFaq() {
-  return <Accordion>
-    {questions.map(({ value, question, answer }) => <AccordionItem key={value} value={value}>
-      <AccordionTrigger className="text-left font-semibold text-heading">{question}</AccordionTrigger>
-      <AccordionContent className="leading-7">{answer}</AccordionContent>
-    </AccordionItem>)}
-  </Accordion>;
+  return (
+    <Accordion className="w-full divide-y divide-border/80 rounded-2xl border border-border/80 bg-white px-5 shadow-sm shadow-black/[0.02] sm:px-6">
+      {questions.map(({ value, question, answer }) => (
+        <AccordionItem key={value} value={value} className="border-b-0 last:border-b-0">
+          <AccordionTrigger className="py-5 text-left font-heading text-base font-semibold text-heading hover:no-underline sm:text-lg">
+            {question}
+          </AccordionTrigger>
+          <AccordionContent className="pb-1 text-sm leading-7 text-muted-foreground sm:text-[15px]">
+            {answer}
+          </AccordionContent>
+        </AccordionItem>
+      ))}
+    </Accordion>
+  );
 }
+
