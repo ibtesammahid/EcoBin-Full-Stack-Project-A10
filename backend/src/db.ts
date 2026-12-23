@@ -7,7 +7,12 @@ export function databaseName(env: NodeJS.ProcessEnv) {
   if (!dev.trim() || !prod.trim() || dev.toLowerCase() === prod.toLowerCase()) {
     throw new Error("Configure distinct development and production database names.");
   }
-  return env.NODE_ENV === "production" ? prod : dev;
+  // Vercel sets VERCEL_ENV=production|preview|development. Prefer it when present so
+  // preview/development deployments never silently use the production database; fall back
+  // to NODE_ENV for non-Vercel runtimes.
+  const vercelEnv = env.VERCEL_ENV;
+  const production = vercelEnv ? vercelEnv === "production" : env.NODE_ENV === "production";
+  return production ? prod : dev;
 }
 
 export const requestIndexSpecs: IndexDescription[] = [

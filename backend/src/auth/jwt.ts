@@ -4,6 +4,11 @@ import { ObjectId, type Filter } from "mongodb";
 import { connectDatabase } from "../db.js";
 import { roles, type Role } from "../domain.js";
 
+function authDebug(event: string, details: Record<string, unknown>) {
+  // TEMP DEBUG (production 401 investigation): no tokens, credentials, or personal data.
+  console.info("[auth-debug]", event, details);
+}
+
 export interface AuthenticatedUser {
   id: string;
   role: Role;
@@ -111,14 +116,26 @@ export function createAuthenticate(dependencies: Partial<AuthDependencies> = {})
       return;
     }
 
+    const subject = payload.sub;
+    const subjectIsObjectId = /^[a-f\d]{24}$/i.test(subject);
+
     let user: UserRecord | null;
     try {
-      user = await findUser(payload.sub);
+      user = await findUser(subject);
     } catch (error) {
       next(error);
       return;
     }
     if (!user) {
+      // TEMP DEBUG (production 401 investigation): safe metadata only.
+      authDebug("user_lookup_miss", {
+        NODE_ENV: process.env.NODE_ENV ?? null,
+        VERCEL_ENV: process.env.VERCEL_ENV ?? null,
+        databaseName: (await connectDatabase()).db.databaseName,
+        subjectType: typeof subject,
+        subjectIsObjectId,
+        userLookupSuccess: false,
+      });
       unauthorized(response, "The account for this access token no longer exists.");
       return;
     }

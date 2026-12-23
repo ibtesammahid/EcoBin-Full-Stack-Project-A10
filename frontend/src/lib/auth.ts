@@ -13,8 +13,11 @@ export async function openAuth(bootstrapEmail?: string, bootstrapRole: "ADMIN" |
       !env.MONGODB_URI || !env.BETTER_AUTH_URL || !env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
     throw new Error("Check the database and Better Auth environment variables.");
   }
+  // Match backend database selection: Vercel preview/development must not use the production DB.
+  const vercelEnv = env.VERCEL_ENV;
+  const production = vercelEnv ? vercelEnv === "production" : env.NODE_ENV === "production";
   const client = new MongoClient(env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
-  const db = client.db(env.NODE_ENV === "production" ? prod : dev);
+  const db = client.db(production ? prod : dev);
   try {
     await db.collection("user").createIndex({ email: 1 }, { unique: true, name: "user_email_uidx" });
     const auth = betterAuth({
