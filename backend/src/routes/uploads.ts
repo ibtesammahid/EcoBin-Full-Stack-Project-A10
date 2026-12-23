@@ -18,7 +18,19 @@ function envState(value: string | undefined) {
   if (value === undefined) return "missing";
   if (value === "") return "empty";
   if (value.trim() !== value) return "present_with_surrounding_whitespace";
+  const trimmed = value.trim();
+  const quoted =
+    (trimmed.startsWith("\"") && trimmed.endsWith("\"")) || (trimmed.startsWith("'") && trimmed.endsWith("'"));
+  if (quoted) return "present_wrapped_in_quotes";
   return "present";
+}
+
+function normalizeEnvValue(value: string | undefined) {
+  const trimmed = (value ?? "").trim();
+  if ((trimmed.startsWith("\"") && trimmed.endsWith("\"")) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
 }
 
 function sanitizedCloudinaryReason(payload: unknown): string | null {
@@ -109,9 +121,9 @@ uploadRouter.post("/image", authenticate, requireRole(...roles),
       throw new InputError("image", "The file does not match its image type.");
     }
     const { CLOUDINARY_CLOUD_NAME: rawCloudName, CLOUDINARY_API_KEY: rawApiKey, CLOUDINARY_API_SECRET: rawApiSecret } = process.env;
-    const cloudName = rawCloudName?.trim() ?? "";
-    const apiKey = rawApiKey?.trim() ?? "";
-    const apiSecret = rawApiSecret?.trim() ?? "";
+    const cloudName = normalizeEnvValue(rawCloudName);
+    const apiKey = normalizeEnvValue(rawApiKey);
+    const apiSecret = normalizeEnvValue(rawApiSecret);
     if (!cloudName || !apiKey || !apiSecret) {
       uploadLog("cloudinary_env_missing", {
         cloudName: envState(rawCloudName),
