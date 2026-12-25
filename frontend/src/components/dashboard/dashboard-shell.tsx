@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Logo } from "@/components/shared/logo";
-import { authClient } from "@/lib/auth-client";
+import { useLogout } from "@/lib/use-logout";
 import { type DashboardRole, profilePath } from "@/lib/dashboard-path";
 import { dashboardNavigation, isNavigationActive, type DashboardNavItem } from "@/lib/dashboard-navigation";
 import { cn } from "@/lib/utils";
@@ -142,32 +142,13 @@ export function DashboardShell({ role, name, email, image, children }: {
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [logoutError, setLogoutError] = useState("");
+  const { logout, loggingOut, logoutError } = useLogout();
   const pathname = usePathname();
   const router = useRouter();
   const profile = profilePath(role);
   const roleLabel = role.charAt(0) + role.slice(1).toLowerCase();
   const activeItem = dashboardNavigation[role].find((item) => isNavigationActive(pathname, item.href));
   const pageTitle = activeItem?.label ?? "Workspace";
-
-  async function logout() {
-    setLoggingOut(true);
-    setLogoutError("");
-    try {
-      const result = await authClient.signOut();
-      if (result.error) {
-        setLogoutError("Could not log out. Please try again.");
-        return;
-      }
-      router.replace("/");
-      router.refresh();
-    } catch {
-      setLogoutError("Could not reach the account service. Please try again.");
-    } finally {
-      setLoggingOut(false);
-    }
-  }
 
   return (
     <div className="flex min-h-svh w-full flex-col bg-muted/25 text-foreground">

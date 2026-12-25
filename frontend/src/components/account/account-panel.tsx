@@ -1,9 +1,8 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import { Eye, EyeOff, Lock, Mail, Phone, UserRound } from "lucide-react";
 import { AuthLayout } from "@/components/account/auth-layout";
@@ -12,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { ErrorMessage } from "@/components/shared/feedback";
 import { LoadingButton } from "@/components/shared/loading-button";
 import { Logo } from "@/components/shared/logo";
-import { authClient } from "@/lib/auth-client";
+import { isSigningOut, useLogout } from "@/lib/use-logout";
+import { authClient, freshSession } from "@/lib/auth-client";
 import { dashboardPath } from "@/lib/dashboard-path";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, validName, validPhone } from "@/lib/account-rules";
 import { cn } from "@/lib/utils";
@@ -83,11 +83,14 @@ function Field({
 
 
 export function AccountPanel({ mode }: { mode: "register" | "login" }) {
-  const { data, isPending, refetch } = authClient.useSession();
+  const [data, setData] = useState<Awaited<ReturnType<typeof freshSession>>>();
+  const isPending = data === undefined;
+  const { logout, loggingOut, logoutError } = useLogout(mode === "login" ? "/login" : "/register");
   const signup = mode === "register";
   const submitting = useRef(false);
   const [visible, setVisible] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [googlePending, setGooglePending] = useState(false);
+  const busy = googlePending || loggingOut;
   const [message, setMessage] = useState("");
   const oauthError = useSearchParams().has("error");
   const { register, handleSubmit, getValues, reset, formState: { errors, isSubmitting } } = useForm<Fields>({
@@ -97,11 +100,28 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
   const needsPhone = !!user && !user.phone;
   const router = useRouter();
 
+  const acceptSession = useCallback((session: Awaited<ReturnType<typeof freshSession>>) => {
+    if (isSigningOut()) return;
+    const account = session?.user;
+    const destination = dashboardPath(account?.role);
+    if (account?.isActive === true && account.phone && destination !== "/login") {
+      router.replace(destination);
+      return;
+    }
+    setData(session);
+  }, [router]);
+
   useEffect(() => {
-    if (isPending || !user || user.isActive !== true || !user.phone) return;
-    const destination = dashboardPath(user.role);
-    if (destination !== "/login") router.replace(destination);
-  }, [isPending, router, user]);
+    let current = true;
+    freshSession().then(session => {
+      if (current) acceptSession(session);
+    }).catch(() => {
+      if (!current) return;
+      setData(null);
+      setMessage("Could not verify your session. Please try again.");
+    });
+    return () => { current = false; };
+  }, [acceptSession]);
 
   const phone = () => (
     <Field
@@ -115,7 +135,7 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
   );
 
   async function submit(fields: Fields) {
-    if (submitting.current || busy) return;
+    if (submitting.current || busy || isSigningOut()) return;
     submitting.current = true;
     setMessage("");
     try {
@@ -131,8 +151,13 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
         setMessage(result.error.message || "Could not complete the request.");
         return;
       }
+      const session = await freshSession();
+      if (!session || (user ? session.user.id !== user.id : session.user.email.toLowerCase() !== fields.email.trim().toLowerCase())) {
+        setMessage("Could not verify your account. Please try again.");
+        return;
+      }
       reset();
-      await refetch();
+      acceptSession(session);
     } catch {
       setMessage("Could not reach the account service. Try again.");
     } finally {
@@ -142,24 +167,19 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
 
   async function accountAction() {
     setMessage("");
-    setBusy(true);
+    if (user) return logout();
+    setGooglePending(true);
     try {
-      const result = user
-        ? await authClient.signOut()
-        : await authClient.signIn.social({
-            provider: "google",
-            callbackURL: "/login",
-            errorCallbackURL: "/login?error=oauth",
-          });
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/login",
+        errorCallbackURL: "/login?error=oauth",
+      });
       if (result.error) setMessage(result.error.message || "Could not complete the request.");
-      else if (user) {
-        reset();
-        await refetch();
-      }
     } catch {
       setMessage("Could not reach the account service. Try again.");
     } finally {
-      setBusy(false);
+      setGooglePending(false);
     }
   }
 
@@ -276,7 +296,7 @@ export function AccountPanel({ mode }: { mode: "register" | "login" }) {
             </form>
           )}
 
-          {(message || (oauthError && !user)) && <ErrorMessage>{message || "Google sign-in did not complete. Try again."}</ErrorMessage>}
+          {(logoutError || message || (oauthError && !user)) && <ErrorMessage>{logoutError || message || "Google sign-in did not complete. Try again."}</ErrorMessage>}
 
           {!user && (
             <div className="flex items-center gap-3 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">

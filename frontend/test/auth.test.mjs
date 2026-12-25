@@ -145,6 +145,25 @@ test("operator creation, login, duplicate email and inactive access", { skip: !m
     }), error => error instanceof OperatorProvisioningError && error.status === 409 && error.code === "EMAIL_EXISTS");
 
     operatorRuntime = await openAuth();
+    const customerEmail = `customer-${suffix}@example.test`;
+    const customer = await request(operatorRuntime, "/sign-up/email", {
+      method: "POST", body: { name: "Test Customer", email: customerEmail, phone: "+15551234567", password, confirmPassword: password },
+    });
+    assert.equal(customer.status, 200);
+    let cookie = cookieFrom(customer);
+    for (const [email, role] of [[adminEmail, "ADMIN"], [customerEmail, "CUSTOMER"], [operatorEmail, "OPERATOR"]]) {
+      const previous = cookie;
+      const logout = await request(operatorRuntime, "/sign-out", { method: "POST", body: {}, cookie });
+      assert.equal(logout.status, 200);
+      const login = await request(operatorRuntime, "/sign-in/email", { method: "POST", body: { email, password } });
+      assert.equal(login.status, 200);
+      cookie = cookieFrom(login);
+      const verify = cookie => operatorRuntime.auth.api.getSession({ headers: { cookie }, query: { disableCookieCache: true } });
+      assert.equal(await verify(previous), null);
+      const current = await verify(cookie);
+      assert.equal(current.user.email, email);
+      assert.equal(current.user.role, role);
+    }
     const operatorLogin = await request(operatorRuntime, "/sign-in/email", { method: "POST", body: { email: operatorEmail, password } });
     assert.equal(operatorLogin.status, 200);
     assert.equal((await operatorLogin.json()).user.role, "OPERATOR");

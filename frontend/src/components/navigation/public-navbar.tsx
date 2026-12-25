@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronDown, LayoutDashboard, LogOut, Menu, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -19,6 +19,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { Logo } from "@/components/shared/logo";
 import { authClient } from "@/lib/auth-client";
+import { useLogout } from "@/lib/use-logout";
 import { dashboardPath, profilePath } from "@/lib/dashboard-path";
 import { publicNavigation } from "@/lib/public-catalog.ts";
 import { cn } from "@/lib/utils";
@@ -35,10 +36,8 @@ function isActive(pathname: string, href: string) {
 export function PublicNavbar() {
   const { data, isPending } = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [error, setError] = useState("");
+  const { logout, loggingOut, logoutError: error } = useLogout();
   const [scrolled, setScrolled] = useState(false);
-  const router = useRouter();
   const pathname = usePathname();
   const user = data?.user;
   const dashboard = dashboardPath(user?.role);
@@ -50,25 +49,6 @@ export function PublicNavbar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  async function logout() {
-    setLoggingOut(true);
-    setError("");
-    try {
-      const result = await authClient.signOut();
-      if (result.error) {
-        setError("Could not log out. Please try again.");
-        return;
-      }
-      setMobileOpen(false);
-      router.replace("/");
-      router.refresh();
-    } catch {
-      setError("Could not reach the account service. Please try again.");
-    } finally {
-      setLoggingOut(false);
-    }
-  }
 
   const navLinkClass = (href: string) =>
     cn(

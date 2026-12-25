@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   let session;
   try {
     const { auth } = await getAuth();
-    session = await auth.api.getSession({ headers: request.headers });
+    session = await auth.api.getSession({ headers: request.headers, query: { disableCookieCache: true } });
   } catch {
     return Response.json({ error: { code: "SERVICE_UNAVAILABLE", message: "Account service is unavailable." } }, { status: 503 });
   }

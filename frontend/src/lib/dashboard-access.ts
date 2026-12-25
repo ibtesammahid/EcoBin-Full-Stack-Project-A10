@@ -6,7 +6,10 @@ import { type DashboardRole } from "@/lib/dashboard-path";
 export async function requireDashboardRole(requiredRole: DashboardRole) {
   const requestHeaders = await headers();
   const { auth } = await getAuth();
-  const session = await auth.api.getSession({ headers: requestHeaders });
+  const session = await auth.api.getSession({
+    headers: requestHeaders,
+    query: { disableCookieCache: true },
+  });
   const user = session?.user;
 
   if (!user) unauthorized();

@@ -42,6 +42,11 @@ async function readJson(response: Response, fallback: string) {
 }
 
 export const notificationStore = {
+  reset() {
+    generation++;
+    publish(emptySnapshot);
+  },
+
   subscribe(listener: () => void) {
     listeners.add(listener);
     if (!started) {
